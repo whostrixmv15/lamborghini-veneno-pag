@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
+import { DRACOLoader } from './vendor/loaders/DRACOLoader.js';
 import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { RoomEnvironment } from './vendor/environments/RoomEnvironment.js';
 
@@ -117,15 +118,16 @@ const presetButtons = Array.from(document.querySelectorAll('.preset-btn'));
 const btnModeScroll = document.getElementById('btn-mode-scroll');
 const btnModeFree = document.getElementById('btn-mode-free');
 
-const btnMechDoors = document.getElementById('btn-mech-doors');
-const btnMechEngine = document.getElementById('btn-mech-engine');
 const btnMechWing = document.getElementById('btn-mech-wing');
+const btnMechHood = document.getElementById('btn-mech-hood');
+const btnMechEngine = document.getElementById('btn-mech-engine');
 const btnMechLights = document.getElementById('btn-mech-lights');
+const btnMechExplode = document.getElementById('btn-mech-explode');
 
-// Shared paint materials so Color Studio paints both 3D cars live
+// Shared paint & light materials across BOTH 3D stages so Color Studio paints live
 const paintMaterials = [];
 const lightMaterials = [];
-const headlightGlowNodes = [];
+const frontLedLights = [];
 
 let cameraMode = 'scroll'; // 'scroll' | 'free' | 'manual'
 let targetAngleDeg = 0;
@@ -134,16 +136,28 @@ let currentCalloutKey = '';
 let manualOverrideUntilScroll = false;
 let lastScrollY = window.scrollY;
 
-// Mechanical toggle states
 const mechState = {
-  doors: false,
-  engine: false,
   wing: false,
-  lights: true
+  hood: false,
+  engine: false,
+  lights: true,
+  explode: false
 };
 
-let mainMixer = null;
-let mainClips = {};
+const mechProgress = {
+  wing: 0,
+  hood: 0,
+  engine: 0,
+  explode: 0
+};
+
+// Procedural rig pivots for authentic 2013 Lamborghini Veneno (veneno-real.glb)
+const venenoRig = {
+  wingPivot: null,
+  hoodPivot: null,
+  enginePivot: null,
+  explodeParts: [] // { pivot, basePos, offset }
+};
 
 function createStudioEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -152,62 +166,74 @@ function createStudioEnvironment(renderer) {
   return envTexture;
 }
 
+function createSoftCarShadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  // Soft elliptical studio footprint shadow directly under the Veneno
+  const grad = ctx.createRadialGradient(128, 256, 18, 128, 256, 120);
+  grad.addColorStop(0, 'rgba(20, 21, 24, 0.34)');
+  grad.addColorStop(0.58, 'rgba(20, 21, 24, 0.16)');
+  grad.addColorStop(1, 'rgba(20, 21, 24, 0)');
+  ctx.save();
+  ctx.scale(1, 2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.restore();
+  const tex = new THREE.CanvasTexture(c);
+  return tex;
+}
+
 function buildBrightShowroomScene(renderer) {
   const scene = new THREE.Scene();
   scene.environment = createStudioEnvironment(renderer);
-  scene.environmentIntensity = 1.15;
+  scene.environmentIntensity = 1.35;
 
-  // Bright, airy Sant'Agata daylight gallery lighting
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xe8e1d4, 1.35);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xeae3d6, 1.55);
   hemi.position.set(0, 12, 0);
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(0xfffdf8, 2.2);
+  const keyLight = new THREE.DirectionalLight(0xfffdf8, 2.45);
   keyLight.position.set(6, 9, 7);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  keyLight.shadow.camera.near = 1;
-  keyLight.shadow.camera.far = 25;
-  keyLight.shadow.camera.left = -4;
-  keyLight.shadow.camera.right = 4;
-  keyLight.shadow.camera.top = 4;
-  keyLight.shadow.camera.bottom = -4;
-  keyLight.shadow.bias = -0.0004;
-  keyLight.shadow.radius = 4;
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xf6f8ff, 1.15);
+  const fillLight = new THREE.DirectionalLight(0xf6f8ff, 1.25);
   fillLight.position.set(-7, 5, -5);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xfff2d6, 0.9);
+  const rimLight = new THREE.DirectionalLight(0xfff2d6, 1.0);
   rimLight.position.set(0, 4, -8);
   scene.add(rimLight);
 
-  // Subtle architectural studio turntable ring + soft contact shadow receiver
-  const shadowFloor = new THREE.Mesh(
-    new THREE.PlaneGeometry(30, 30),
-    new THREE.ShadowMaterial({ opacity: 0.16, color: 0x1b1c20 })
+  // Zero-cost soft baked studio contact shadow under wheelbase
+  const shadowPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 6.2),
+    new THREE.MeshBasicMaterial({
+      map: createSoftCarShadowTexture(),
+      transparent: true,
+      depthWrite: false
+    })
   );
-  shadowFloor.rotation.x = -Math.PI / 2;
-  shadowFloor.position.y = 0.001;
-  shadowFloor.receiveShadow = true;
-  scene.add(shadowFloor);
+  shadowPlane.rotation.x = -Math.PI / 2;
+  shadowPlane.position.y = 0.004;
+  scene.add(shadowPlane);
 
-  const ringGeo = new THREE.RingGeometry(2.68, 2.71, 96);
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: 0xb6840c,
-    transparent: true,
-    opacity: 0.28,
-    side: THREE.DoubleSide
-  });
-  const studioRing = new THREE.Mesh(ringGeo, ringMat);
+  const studioRing = new THREE.Mesh(
+    new THREE.RingGeometry(2.92, 2.95, 96),
+    new THREE.MeshBasicMaterial({
+      color: 0xb6840c,
+      transparent: true,
+      opacity: 0.32,
+      side: THREE.DoubleSide
+    })
+  );
   studioRing.rotation.x = -Math.PI / 2;
   studioRing.position.y = 0.003;
   scene.add(studioRing);
 
   const outerRing = new THREE.Mesh(
-    new THREE.RingGeometry(3.15, 3.165, 96),
+    new THREE.RingGeometry(3.42, 3.435, 96),
     new THREE.MeshBasicMaterial({
       color: 0x141518,
       transparent: true,
@@ -222,74 +248,211 @@ function buildBrightShowroomScene(renderer) {
   return scene;
 }
 
-function prepareVenenoModel(root, collectPaint = true) {
-  // Normalize ground placement and hide game-only FX nodes
-  const hiddenPatterns = [/nitro/i, /collision/i, /indicator/i, /brake_glow/i, /lod/i];
-
-  root.traverse((obj) => {
-    const name = obj.name || '';
-    if (hiddenPatterns.some((rx) => rx.test(name))) {
-      obj.visible = false;
-      return;
-    }
-
-    if (/headlight_glow/i.test(name)) {
-      headlightGlowNodes.push(obj);
-      obj.visible = mechState.lights;
-    }
-
-    if (obj.isMesh) {
-      obj.castShadow = true;
-      obj.receiveShadow = true;
-
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      mats.forEach((mat) => {
-        if (!mat) return;
-        const mName = mat.name || '';
-
-        if (mName === 'Paint_Solar') {
-          // Convert body paint into crisp Geneva 2013 Grigio Metalluro clearcoat
-          mat.map = null;
-          mat.color.set('#B9BDC2');
-          mat.metalness = 0.62;
-          mat.roughness = 0.22;
-          if ('clearcoat' in mat) {
-            mat.clearcoat = 1.0;
-            mat.clearcoatRoughness = 0.04;
-          }
-          mat.needsUpdate = true;
-          if (collectPaint && !paintMaterials.includes(mat)) {
-            paintMaterials.push(mat);
-          }
-        } else if (mName === 'Carbon') {
-          mat.roughness = 0.36;
-          mat.metalness = 0.25;
-        } else if (mName === 'Glass' || mName === 'Glass_Clear') {
-          mat.roughness = 0.06;
-          mat.metalness = 0.12;
-        } else if (mName === 'LED' || mName === 'Glow_Head' || mName === 'LED_Red') {
-          if (!lightMaterials.includes(mat)) {
-            lightMaterials.push(mat);
-          }
-          if (mat.emissive) {
-            mat.emissiveIntensity = mechState.lights ? 2.4 : 0.08;
-          }
-        }
-      });
-    }
-  });
-
-  // Compute bounding box and rest tires flush on y = 0, centered on XZ
-  const box = new THREE.Box3().setFromObject(root);
-  const center = box.getCenter(new THREE.Vector3());
-  root.position.x -= center.x;
-  root.position.z -= center.z;
-  root.position.y -= box.min.y;
+function createPivotForNodes(carWrapper, nodes, pivotPoint) {
+  if (!nodes.length) return null;
+  const pivot = new THREE.Group();
+  pivot.position.copy(pivotPoint);
+  carWrapper.add(pivot);
+  carWrapper.updateMatrixWorld(true);
+  for (const node of nodes) {
+    pivot.attach(node);
+  }
+  return pivot;
 }
 
-function applyPaintColor(hex, metalness = 0.55, roughness = 0.2) {
+function prepareVenenoModel(rawScene, buildInteractiveRig = true) {
+  const wrapper = new THREE.Group();
+  wrapper.add(rawScene);
+  wrapper.updateMatrixWorld(true);
+
+  // Measure and normalize authentic 2013 Veneno length to ~5.05m
+  const initBox = new THREE.Box3().setFromObject(rawScene);
+  const initSize = initBox.getSize(new THREE.Vector3());
+  const maxDim = Math.max(initSize.x, initSize.y, initSize.z);
+  if (maxDim > 0) {
+    rawScene.scale.multiplyScalar(5.05 / maxDim);
+  }
+
+  wrapper.updateMatrixWorld(true);
+  // Orient car cleanly along Z-axis with FRONT nose pointing toward +Z
+  let frontPt = null;
+  let rearPt = null;
+  rawScene.traverse((obj) => {
+    const n = (obj.name || '').toLowerCase();
+    if ((n === 'front_logo' || n === 'hood') && !frontPt) {
+      frontPt = new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3());
+    }
+    if ((n === 'back_logo' || n === 'spoiler') && !rearPt) {
+      rearPt = new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3());
+    }
+  });
+  if (frontPt && rearPt) {
+    const dx = frontPt.x - rearPt.x;
+    const dz = frontPt.z - rearPt.z;
+    const currentYaw = Math.atan2(dx, dz);
+    rawScene.rotation.y -= currentYaw;
+  }
+
+  wrapper.updateMatrixWorld(true);
+  const finalBox = new THREE.Box3().setFromObject(rawScene);
+  const center = finalBox.getCenter(new THREE.Vector3());
+  rawScene.position.x -= center.x;
+  rawScene.position.z -= center.z;
+  rawScene.position.y -= finalBox.min.y;
+  wrapper.updateMatrixWorld(true);
+
+  // Upgrade PBR materials for luminous Sant'Agata gallery clearcoat & register paint on BOTH stages!
+  const clonedMaterialMap = new Map();
+  rawScene.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+
+    const srcMats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const upgraded = srcMats.map((mat) => {
+      if (!mat) return mat;
+      const mName = mat.name || '';
+
+      if (mName === 'VENENO') {
+        if (!clonedMaterialMap.has(mat)) {
+          const phys = new THREE.MeshPhysicalMaterial({
+            name: 'VENENO',
+            color: new THREE.Color('#A9AEB4'),
+            metalness: 0.72,
+            roughness: 0.18,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.04,
+            envMapIntensity: 1.35
+          });
+          clonedMaterialMap.set(mat, phys);
+          paintMaterials.push(phys);
+        }
+        return clonedMaterialMap.get(mat);
+      }
+
+      if (mName === 'carbon_fiber') {
+        mat.roughness = 0.34;
+        mat.metalness = 0.28;
+      } else if (mName === 'rims') {
+        mat.color.set('#22252A');
+        mat.metalness = 0.8;
+        mat.roughness = 0.22;
+      } else if (mName === 'glass' || mName === 'headlight_glass' || mName === 'headlight_glass_back') {
+        mat.roughness = 0.05;
+        mat.metalness = 0.12;
+        mat.transparent = true;
+        mat.opacity = 0.36;
+      } else if (/headlight_emitter|front_light_bar|directional_light_emitter/i.test(mName)) {
+        if (!lightMaterials.includes(mat)) lightMaterials.push(mat);
+        if (mat.emissive) {
+          mat.emissive.set('#FFF8E7');
+          mat.emissiveIntensity = mechState.lights ? 3.2 : 0.08;
+        }
+      } else if (/brake_lights/i.test(mName)) {
+        if (!lightMaterials.includes(mat)) lightMaterials.push(mat);
+        if (mat.emissive) {
+          mat.emissive.set('#FF1E2A');
+          mat.emissiveIntensity = mechState.lights ? 2.6 : 0.08;
+        }
+      }
+      return mat;
+    });
+
+    obj.material = Array.isArray(obj.material) ? upgraded : upgraded[0];
+  });
+
+  // Build procedural animations on the primary showcase car's real named nodes
+  if (buildInteractiveRig) {
+    const byName = new Map();
+    rawScene.traverse((obj) => {
+      if (obj.name && !byName.has(obj.name)) {
+        byName.set(obj.name, obj);
+      }
+    });
+
+    const spoilerNode = byName.get('spoiler');
+    const hoodNode = byName.get('hood');
+    const trunkNode = byName.get('back_trunk');
+    const roofNode = byName.get('roof');
+    const doorsNode = byName.get('doors');
+
+    if (spoilerNode) {
+      const b = new THREE.Box3().setFromObject(spoilerNode);
+      const c = b.getCenter(new THREE.Vector3());
+      venenoRig.wingPivot = createPivotForNodes(wrapper, [spoilerNode], c);
+      venenoRig.explodeParts.push({
+        pivot: venenoRig.wingPivot,
+        basePos: venenoRig.wingPivot.position.clone(),
+        offset: new THREE.Vector3(0, 0.38, -0.35)
+      });
+    }
+
+    if (hoodNode) {
+      const b = new THREE.Box3().setFromObject(hoodNode);
+      // Hinge along rear edge of hood (closest to windshield)
+      const hinge = new THREE.Vector3(0, b.max.y - 0.02, b.min.z + 0.04);
+      venenoRig.hoodPivot = createPivotForNodes(wrapper, [hoodNode], hinge);
+      venenoRig.explodeParts.push({
+        pivot: venenoRig.hoodPivot,
+        basePos: venenoRig.hoodPivot.position.clone(),
+        offset: new THREE.Vector3(0, 0.44, 0.28)
+      });
+    }
+
+    if (trunkNode) {
+      const b = new THREE.Box3().setFromObject(trunkNode);
+      // Hinge along front upper edge of V12 rear engine deck
+      const hinge = new THREE.Vector3(0, b.max.y - 0.02, b.max.z - 0.04);
+      venenoRig.enginePivot = createPivotForNodes(wrapper, [trunkNode], hinge);
+      venenoRig.explodeParts.push({
+        pivot: venenoRig.enginePivot,
+        basePos: venenoRig.enginePivot.position.clone(),
+        offset: new THREE.Vector3(0, 0.46, -0.26)
+      });
+    }
+
+    if (roofNode) {
+      const c = new THREE.Box3().setFromObject(roofNode).getCenter(new THREE.Vector3());
+      const p = createPivotForNodes(wrapper, [roofNode], c);
+      if (p) {
+        venenoRig.explodeParts.push({
+          pivot: p,
+          basePos: p.position.clone(),
+          offset: new THREE.Vector3(0, 0.56, 0)
+        });
+      }
+    }
+
+    if (doorsNode) {
+      const c = new THREE.Box3().setFromObject(doorsNode).getCenter(new THREE.Vector3());
+      const p = createPivotForNodes(wrapper, [doorsNode], c);
+      if (p) {
+        venenoRig.explodeParts.push({
+          pivot: p,
+          basePos: p.position.clone(),
+          offset: new THREE.Vector3(0, 0.22, 0)
+        });
+      }
+    }
+
+    // Crisp LED headlight & taillight illumination points
+    const fl = new THREE.PointLight(0xfffaf0, mechState.lights ? 2.0 : 0, 2.8);
+    fl.position.set(0.76, 0.58, 2.3);
+    const fr = new THREE.PointLight(0xfffaf0, mechState.lights ? 2.0 : 0, 2.8);
+    fr.position.set(-0.76, 0.58, 2.3);
+    const rl = new THREE.PointLight(0xff2b36, mechState.lights ? 1.5 : 0, 2.4);
+    rl.position.set(0.7, 0.66, -2.35);
+    const rr = new THREE.PointLight(0xff2b36, mechState.lights ? 1.5 : 0, 2.4);
+    rr.position.set(-0.7, 0.66, -2.35);
+    wrapper.add(fl, fr, rl, rr);
+    frontLedLights.push(fl, fr, rl, rr);
+  }
+
+  return wrapper;
+}
+
+function applyPaintColor(hex, metalness = 0.65, roughness = 0.18) {
   for (const mat of paintMaterials) {
-    mat.map = null;
     mat.color.set(hex);
     mat.metalness = metalness;
     mat.roughness = roughness;
@@ -298,32 +461,6 @@ function applyPaintColor(hex, metalness = 0.55, roughness = 0.2) {
       mat.clearcoatRoughness = 0.035;
     }
     mat.needsUpdate = true;
-  }
-}
-
-function playVenenoAnimation(openName, closeName, isOpen) {
-  if (!mainMixer) return;
-  const openClip = mainClips[openName];
-  const closeClip = mainClips[closeName];
-  if (!openClip && !closeClip) return;
-
-  if (openClip) {
-    const aOpen = mainMixer.clipAction(openClip);
-    aOpen.stop();
-  }
-  if (closeClip) {
-    const aClose = mainMixer.clipAction(closeClip);
-    aClose.stop();
-  }
-
-  const targetClip = isOpen ? openClip : closeClip;
-  if (targetClip) {
-    const action = mainMixer.clipAction(targetClip);
-    action.reset();
-    action.setLoop(THREE.LoopOnce, 1);
-    action.clampWhenFinished = true;
-    action.timeScale = 1.15;
-    action.play();
   }
 }
 
@@ -336,7 +473,6 @@ const clock = new THREE.Clock();
 function init3DStudios() {
   if (!mainCanvas) return;
 
-  // Main 360° Stage
   mainRenderer = new THREE.WebGLRenderer({
     canvas: mainCanvas,
     antialias: true,
@@ -345,35 +481,32 @@ function init3DStudios() {
   });
   mainRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   mainRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-  mainRenderer.toneMappingExposure = 1.08;
-  mainRenderer.shadowMap.enabled = true;
-  mainRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  mainRenderer.toneMappingExposure = 1.15;
 
   mainScene = buildBrightShowroomScene(mainRenderer);
   mainCamera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 80);
-  // Start directly on the dramatic FRONTAL view (+Z is front of veneno.glb)
-  mainCamera.position.set(0, 1.08, 5.45);
+  mainCamera.position.set(0, 1.18, 6.25);
 
   mainControls = new OrbitControls(mainCamera, mainCanvas);
-  mainControls.target.set(0, 0.52, 0);
+  mainControls.target.set(0, 0.56, 0);
   mainControls.enableDamping = true;
   mainControls.dampingFactor = 0.07;
   mainControls.enablePan = false;
-  mainControls.enableZoom = false; // Keep page scrolling smooth unless Free Mode
-  mainControls.minDistance = 3.6;
-  mainControls.maxDistance = 8.2;
+  mainControls.enableZoom = false;
+  mainControls.minDistance = 4.2;
+  mainControls.maxDistance = 9.2;
   mainControls.maxPolarAngle = Math.PI * 0.485;
   mainControls.minPolarAngle = Math.PI * 0.12;
   mainControls.enabled = false;
+  mainControls.addEventListener('change', requestMainRender);
 
-  // Dragging directly on the canvas immediately enables free 360° interaction!
   mainCanvas.addEventListener('pointerdown', () => {
     if (cameraMode !== 'free') {
       setCameraMode('free');
     }
+    requestMainRender();
   });
 
-  // Secondary 3D Color Studio Stage
   if (colorCanvas) {
     colorRenderer = new THREE.WebGLRenderer({
       canvas: colorCanvas,
@@ -383,69 +516,63 @@ function init3DStudios() {
     });
     colorRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     colorRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-    colorRenderer.toneMappingExposure = 1.1;
-    colorRenderer.shadowMap.enabled = true;
-    colorRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    colorRenderer.toneMappingExposure = 1.16;
 
     colorScene = buildBrightShowroomScene(colorRenderer);
     colorCamera = new THREE.PerspectiveCamera(34, 16 / 10, 0.1, 80);
-    colorCamera.position.set(3.8, 1.35, 4.1);
+    colorCamera.position.set(4.55, 1.48, 4.75);
 
     colorControls = new OrbitControls(colorCamera, colorCanvas);
-    colorControls.target.set(0, 0.52, 0);
+    colorControls.target.set(0, 0.56, 0);
     colorControls.enableDamping = true;
-    colorControls.dampingFactor = 0.06;
+    colorControls.dampingFactor = 0.08;
     colorControls.enablePan = false;
     colorControls.enableZoom = false;
-    colorControls.autoRotate = true;
-    colorControls.autoRotateSpeed = 1.1;
+    colorControls.autoRotate = false;
     colorControls.maxPolarAngle = Math.PI * 0.48;
+    colorControls.addEventListener('change', requestColorRender);
   }
 
   resizeRenderers();
   window.addEventListener('resize', resizeRenderers);
 
-  // Load real Lamborghini Veneno GLB once and mount into both studios
+  // Load authentic Draco-compressed 2013 Lamborghini Veneno LP 750-4
+  const dracoLoader = new DRACOLoader();
+  dracoLoader.setDecoderPath('./vendor/draco/');
   const loader = new GLTFLoader();
+  loader.setDRACOLoader(dracoLoader);
+
   loader.load(
-    './assets/models/veneno.glb',
+    './assets/models/veneno-real.glb?v=3',
     (gltf) => {
-      const mainCar = gltf.scene;
-      prepareVenenoModel(mainCar, true);
+      const colorCloneRaw = gltf.scene.clone(true);
+      const mainCar = prepareVenenoModel(gltf.scene, true);
       mainScene.add(mainCar);
 
-      // Setup built-in animation clips (Doors, Engine Cover, Rear Wing)
-      if (gltf.animations && gltf.animations.length > 0) {
-        mainMixer = new THREE.AnimationMixer(mainCar);
-        gltf.animations.forEach((clip) => {
-          mainClips[clip.name] = clip;
-        });
-      }
-
-      // Clone cleanly for the Color Studio viewer
       if (colorScene) {
-        colorCarRoot = mainCar.clone(true);
-        // Share paint material references (clone already keeps material references by default)
+        colorCarRoot = prepareVenenoModel(colorCloneRaw, false);
         colorScene.add(colorCarRoot);
       }
 
+      mainNeedsRender = true;
+      colorNeedsRender = true;
       if (loaderBarFill) loaderBarFill.style.width = '100%';
       if (loaderStatus) loaderStatus.textContent = 'Veneno LP 750-4 Listo';
       setTimeout(() => {
         loaderOverlay?.classList.add('hidden');
-      }, 260);
+      }, 200);
     },
     (xhr) => {
       if (xhr.total > 0 && loaderBarFill) {
         const pct = Math.min(96, Math.round((xhr.loaded / xhr.total) * 100));
         loaderBarFill.style.width = `${pct}%`;
-        if (loaderStatus) loaderStatus.textContent = `Cargando Modelo 3D · ${pct}%`;
+        if (loaderStatus) loaderStatus.textContent = `Cargando Veneno 2013 3D · ${pct}%`;
       }
     },
     (err) => {
-      console.error('Error loading veneno.glb:', err);
+      console.error('Error loading veneno-real.glb:', err);
       if (loaderStatus) {
-        loaderStatus.textContent = 'No se pudo cargar el modelo 3D. Verifica el servidor local.';
+        loaderStatus.textContent = 'No se pudo cargar el modelo 3D.';
       }
     }
   );
@@ -494,7 +621,6 @@ function updateCalloutForAngle(deg) {
     angleScrubber.value = String(rounded);
   }
 
-  // Highlight nearest preset button
   presetButtons.forEach((btn) => {
     const presetAngle = Number(btn.dataset.angle);
     const diff = Math.min(Math.abs(norm - presetAngle), 360 - Math.abs(norm - presetAngle));
@@ -572,52 +698,55 @@ presetButtons.forEach((btn) => {
   });
 });
 
-// Mechanical interactive triggers on the 3D Lamborghini Veneno
-btnMechDoors?.addEventListener('click', () => {
-  mechState.doors = !mechState.doors;
-  btnMechDoors.classList.toggle('active', mechState.doors);
-  playVenenoAnimation('Open Doors', 'Close Doors', mechState.doors);
+// Mechanical interactive controls on the authentic 2013 Veneno
+btnMechWing?.addEventListener('click', () => {
+  mechState.wing = !mechState.wing;
+  btnMechWing.classList.toggle('active', mechState.wing);
+});
+
+btnMechHood?.addEventListener('click', () => {
+  mechState.hood = !mechState.hood;
+  btnMechHood.classList.toggle('active', mechState.hood);
 });
 
 btnMechEngine?.addEventListener('click', () => {
   mechState.engine = !mechState.engine;
   btnMechEngine.classList.toggle('active', mechState.engine);
-  playVenenoAnimation('Open Engine Cover', 'Close Engine Cover', mechState.engine);
-});
-
-btnMechWing?.addEventListener('click', () => {
-  mechState.wing = !mechState.wing;
-  btnMechWing.classList.toggle('active', mechState.wing);
-  playVenenoAnimation('Wing Up', 'Wing Down', mechState.wing);
 });
 
 btnMechLights?.addEventListener('click', () => {
   mechState.lights = !mechState.lights;
   btnMechLights.classList.toggle('active', mechState.lights);
-  headlightGlowNodes.forEach((n) => (n.visible = mechState.lights));
   lightMaterials.forEach((mat) => {
     if (mat.emissive) {
-      mat.emissiveIntensity = mechState.lights ? 2.4 : 0.08;
+      mat.emissiveIntensity = mechState.lights ? (/brake/i.test(mat.name) ? 2.6 : 3.2) : 0.08;
     }
+  });
+  frontLedLights.forEach((pt, idx) => {
+    pt.intensity = mechState.lights ? (idx < 2 ? 2.0 : 1.5) : 0;
   });
 });
 
-// Interior CTA: scroll up to 3D showcase and swing scissor doors open!
+btnMechExplode?.addEventListener('click', () => {
+  mechState.explode = !mechState.explode;
+  btnMechExplode.classList.toggle('active', mechState.explode);
+});
+
+// Interior CTA: scroll cleanly to 3D showcase and activate aerodynamic exploded showcase
 document.getElementById('btn-interior-open-doors')?.addEventListener('click', () => {
   scroll360Section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   setTimeout(() => {
     cameraMode = 'manual';
     manualOverrideUntilScroll = true;
-    targetAngleDeg = 52; // Crisp front 3/4 view to appreciate open scissor doors
-    if (!mechState.doors) {
-      mechState.doors = true;
-      btnMechDoors?.classList.add('active');
-      playVenenoAnimation('Open Doors', 'Close Doors', true);
+    targetAngleDeg = 52;
+    if (!mechState.explode) {
+      mechState.explode = true;
+      btnMechExplode?.classList.add('active');
     }
-  }, 550);
+  }, 500);
 });
 
-// Live 3D Color Studio Swatches
+// Live 3D Color Studio Swatches (repaints BOTH main showcase and Color Studio live!)
 const swatchButtons = Array.from(document.querySelectorAll('.swatch-btn'));
 const colorActiveDot = document.getElementById('color-active-dot');
 const colorActiveName = document.getElementById('color-active-name');
@@ -627,27 +756,38 @@ swatchButtons.forEach((btn) => {
     swatchButtons.forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
 
-    const hex = btn.dataset.color || '#B9BDC2';
-    const metal = Number(btn.dataset.metal || 0.55);
-    const rough = Number(btn.dataset.rough || 0.2);
+    const tint = btn.dataset.tint || '#A9AEB4';
+    const swatch = btn.dataset.swatch || tint;
+    const metal = Number(btn.dataset.metal || 0.65);
+    const rough = Number(btn.dataset.rough || 0.18);
     const name = btn.dataset.name || 'Grigio Metalluro';
 
-    applyPaintColor(hex, metal, rough);
-    if (colorActiveDot) colorActiveDot.style.background = hex;
+    applyPaintColor(tint, metal, rough);
+    if (colorActiveDot) colorActiveDot.style.background = swatch;
     if (colorActiveName) colorActiveName.textContent = name;
   });
 });
 
 let mainCanvasVisible = true;
 let colorCanvasVisible = false;
-let colorInitialRendered = false;
+let mainNeedsRender = true;
+let colorNeedsRender = true;
+
+function requestMainRender() { mainNeedsRender = true; }
+function requestColorRender() { colorNeedsRender = true; }
 
 if (typeof IntersectionObserver !== 'undefined') {
   const visObs = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.target === mainCanvas) mainCanvasVisible = entry.isIntersecting;
-        if (entry.target === colorCanvas) colorCanvasVisible = entry.isIntersecting;
+        if (entry.target === mainCanvas) {
+          mainCanvasVisible = entry.isIntersecting;
+          if (mainCanvasVisible) mainNeedsRender = true;
+        }
+        if (entry.target === colorCanvas) {
+          colorCanvasVisible = entry.isIntersecting;
+          if (colorCanvasVisible) colorNeedsRender = true;
+        }
       }
     },
     { rootMargin: '120px 0px' }
@@ -656,61 +796,141 @@ if (typeof IntersectionObserver !== 'undefined') {
   if (colorCanvas) visObs.observe(colorCanvas);
 }
 
+// Re-render on user interactions
+window.addEventListener('scroll', () => { if (mainCanvasVisible) mainNeedsRender = true; }, { passive: true });
+window.addEventListener('resize', () => { mainNeedsRender = true; colorNeedsRender = true; });
+[btnMechWing, btnMechHood, btnMechEngine, btnMechLights, btnMechExplode, btnModeScroll, btnModeFree, angleScrubber, ...presetButtons].forEach((el) => {
+  el?.addEventListener('click', requestMainRender);
+  el?.addEventListener('input', requestMainRender);
+});
+swatchButtons.forEach((b) => {
+  b.addEventListener('click', () => {
+    mainNeedsRender = true;
+    colorNeedsRender = true;
+  });
+});
+
 function animate3D() {
   requestAnimationFrame(animate3D);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  if (mainMixer && mainCanvasVisible) {
-    mainMixer.update(dt);
-  }
-
   if (mainRenderer && mainScene && mainCamera && mainCanvasVisible) {
+    const damp = 1 - Math.exp(-8.5 * dt);
+    const wingDiff = (mechState.wing ? 1 : 0) - mechProgress.wing;
+    const hoodDiff = (mechState.hood ? 1 : 0) - mechProgress.hood;
+    const engDiff = (mechState.engine ? 1 : 0) - mechProgress.engine;
+    const expDiff = (mechState.explode ? 1 : 0) - mechProgress.explode;
+    const mechMoving =
+      Math.abs(wingDiff) > 0.002 ||
+      Math.abs(hoodDiff) > 0.002 ||
+      Math.abs(engDiff) > 0.002 ||
+      Math.abs(expDiff) > 0.002;
+
+    if (mechMoving) {
+      mechProgress.wing += wingDiff * damp;
+      mechProgress.hood += hoodDiff * damp;
+      mechProgress.engine += engDiff * damp;
+      mechProgress.explode += expDiff * damp;
+
+      for (const part of venenoRig.explodeParts) {
+        part.pivot.position.set(
+          part.basePos.x + part.offset.x * mechProgress.explode,
+          part.basePos.y + part.offset.y * mechProgress.explode,
+          part.basePos.z + part.offset.z * mechProgress.explode
+        );
+      }
+
+      if (venenoRig.wingPivot) {
+        venenoRig.wingPivot.position.y += mechProgress.wing * 0.14;
+        venenoRig.wingPivot.rotation.x = -mechProgress.wing * 0.24;
+      }
+      if (venenoRig.hoodPivot) {
+        venenoRig.hoodPivot.rotation.x = -mechProgress.hood * 0.48;
+      }
+      if (venenoRig.enginePivot) {
+        venenoRig.enginePivot.rotation.x = mechProgress.engine * 0.52;
+      }
+      mainNeedsRender = true;
+    }
+
     if (cameraMode === 'scroll' || cameraMode === 'manual') {
-      // Smooth spring-like angular damping
-      currentAngleDeg += (targetAngleDeg - currentAngleDeg) * 0.11;
-      const rad = THREE.MathUtils.degToRad(currentAngleDeg);
+      const angDiff = targetAngleDeg - currentAngleDeg;
+      if (Math.abs(angDiff) > 0.35) {
+        currentAngleDeg += angDiff * 0.24;
+        mainNeedsRender = true;
+      } else if (Math.abs(angDiff) > 0) {
+        currentAngleDeg = targetAngleDeg;
+        mainNeedsRender = true;
+      }
 
-      // Subtle dynamic cinematic camera height & zoom breathing around the 360° orbit
-      const radius = 5.35 + Math.sin(rad * 2) * 0.28;
-      const height = 1.06 + (1 - Math.cos(rad * 2)) * 0.16;
+      if (mainNeedsRender) {
+        const rad = THREE.MathUtils.degToRad(currentAngleDeg);
+        const radius = 6.2 + Math.sin(rad * 2) * 0.34;
+        const height = 1.18 + (1 - Math.cos(rad * 2)) * 0.18;
 
-      mainCamera.position.set(
-        Math.sin(rad) * radius,
-        height,
-        Math.cos(rad) * radius
-      );
-      mainCamera.lookAt(0, 0.52, 0);
-      updateCalloutForAngle(currentAngleDeg);
+        mainCamera.position.set(
+          Math.sin(rad) * radius,
+          height,
+          Math.cos(rad) * radius
+        );
+        mainCamera.lookAt(0, 0.56, 0);
+        updateCalloutForAngle(currentAngleDeg);
+      }
     } else if (mainControls) {
-      mainControls.update();
-      // Reflect free orbit azimuth in readout
+      if (mainControls.update()) mainNeedsRender = true;
       const az = THREE.MathUtils.radToDeg(Math.atan2(mainCamera.position.x, mainCamera.position.z));
       updateCalloutForAngle(az);
     }
 
-    mainRenderer.render(mainScene, mainCamera);
+    if (mainNeedsRender) {
+      mainRenderer.render(mainScene, mainCamera);
+      mainNeedsRender = false;
+    }
   }
 
-  if (colorRenderer && colorScene && colorCamera && colorControls && (colorCanvasVisible || (!colorInitialRendered && colorCarRoot))) {
-    colorControls.update();
-    colorRenderer.render(colorScene, colorCamera);
-    if (colorCarRoot) colorInitialRendered = true;
+  if (colorRenderer && colorScene && colorCamera && colorControls && colorCarRoot) {
+    if (colorCanvasVisible) {
+      if (colorControls.update()) colorNeedsRender = true;
+    }
+    if (colorNeedsRender) {
+      colorRenderer.render(colorScene, colorCamera);
+      colorNeedsRender = false;
+    }
   }
 }
 
 init3DStudios();
 
 /* ============================================================================
-   3. MOTOR V12 6.5L WEB AUDIO SYNTHESIZER & LIVE TACHOMETER
+   3. MOTOR V12 6.5L SEAMLESS PNG KINETIC STAGE & WEB AUDIO SYNTHESIZER
    ============================================================================ */
 const rpmNumEl = document.getElementById('rpm-num');
 const v12DbEl = document.getElementById('v12-db-readout');
+const v12TempEl = document.getElementById('v12-temp-readout');
 const rpmSegmentsWrap = document.getElementById('rpm-segments');
+const ignitionHousing = document.getElementById('ignition-housing');
+const btnV12Flap = document.getElementById('btn-v12-flap');
 const btnV12Start = document.getElementById('btn-v12-start');
+const v12StartLabel = document.getElementById('v12-start-label');
+const v12StatusHeadline = document.getElementById('v12-status-headline');
+const v12StatusSub = document.getElementById('v12-status-sub');
 const btnV12Rev = document.getElementById('btn-v12-rev');
-const v12PhotoWrap = document.getElementById('v12-photo-wrap');
+const btnV12Blip = document.getElementById('btn-v12-blip');
+const v12EngineRig = document.getElementById('v12-engine-rig');
+const v12HeatBloom = document.getElementById('v12-heat-bloom');
+const v12FloorShadow = document.getElementById('v12-floor-shadow');
+const v12AuraCanvas = document.getElementById('v12-aura-canvas');
+const v12AuraCtx = v12AuraCanvas?.getContext('2d');
 const waveCanvas = document.getElementById('audio-wave-canvas');
 const waveCtx = waveCanvas?.getContext('2d');
+const exhaustPills = Array.from(document.querySelectorAll('.exhaust-pill'));
+
+// Real Lamborghini V12 60° firing sequence
+const V12_FIRING_ORDER = [1, 7, 4, 10, 2, 8, 6, 12, 3, 9, 5, 11];
+const cylDotMap = new Map();
+document.querySelectorAll('.v12-cyl-dot[data-cyl]').forEach((el) => {
+  cylDotMap.set(Number(el.dataset.cyl), el);
+});
 
 // Build 20 tachometer LED segments
 const rpmSegEls = [];
@@ -724,39 +944,144 @@ if (rpmSegmentsWrap) {
   }
 }
 
-class VenenoV12Audio {
+const EXHAUST_PROFILES = {
+  strada: { cutoffMult: 0.72, volMult: 0.85, q: 1.8, pops: false },
+  sport: { cutoffMult: 1.0, volMult: 1.0, q: 2.6, pops: true },
+  corsa: { cutoffMult: 1.32, volMult: 1.15, q: 3.4, pops: true }
+};
+
+class VenenoV12Experience {
   constructor() {
     this.ctx = null;
-    this.running = false;
+    this.state = 'off'; // 'off' | 'cranking' | 'running'
     this.revving = false;
+    this.blipTimer = 0;
+    this.exhaustMode = 'corsa';
     this.rpm = 0;
+    this.prevRpm = 0;
+    this.tempC = 24;
+    this.crankPhase = 0;
+    this.firingAccum = 0;
+    this.firingIdx = 0;
+    this.torqueTwist = 0;
     this.oscs = [];
     this.masterGain = null;
     this.filter = null;
     this.analyser = null;
+    this.pulses = [];
+    this.lastPulseTs = 0;
+    this.popCooldown = 0;
   }
 
-  start() {
-    if (this.running) return;
+  ensureContext() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!this.ctx) this.ctx = new AudioCtx();
     if (this.ctx.state === 'suspended') this.ctx.resume();
+  }
 
+  playMechanicalClick() {
+    this.ensureContext();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(920, now);
+    osc.frequency.exponentialRampToValueAtTime(210, now + 0.045);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(g);
+    g.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  playOverrunPop() {
+    if (!this.ctx || !EXHAUST_PROFILES[this.exhaustMode].pops) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.08);
+    const buf = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 180 + Math.random() * 140;
+    bp.Q.value = 1.4;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.28, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+    noise.connect(bp);
+    bp.connect(g);
+    g.connect(this.ctx.destination);
+    noise.start(now);
+
+    this.spawnPulse(1.15, '#CD212A');
+  }
+
+  spawnPulse(strength = 0.6, color = '#C89212') {
+    this.pulses.push({
+      radius: 0.22,
+      alpha: Math.min(0.52, 0.16 + strength * 0.34),
+      speed: 0.008 + strength * 0.012,
+      color
+    });
+    if (this.pulses.length > 10) this.pulses.shift();
+  }
+
+  start() {
+    if (this.state !== 'off') return;
+    this.ensureContext();
+    this.state = 'cranking';
+    this.crankPhase = 0;
+    this.rpm = 240;
+
+    // Synthesize authentic 0.55s starter motor crank
+    const now = this.ctx.currentTime;
+    const starterOsc = this.ctx.createOscillator();
+    const starterLfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const sGain = this.ctx.createGain();
+    starterOsc.type = 'sawtooth';
+    starterOsc.frequency.setValueAtTime(52, now);
+    starterOsc.frequency.linearRampToValueAtTime(66, now + 0.52);
+    starterLfo.frequency.value = 9.5;
+    lfoGain.gain.value = 0.09;
+    sGain.gain.setValueAtTime(0.14, now);
+    sGain.gain.linearRampToValueAtTime(0.001, now + 0.58);
+    starterLfo.connect(lfoGain);
+    lfoGain.connect(sGain.gain);
+    starterOsc.connect(sGain);
+    sGain.connect(this.ctx.destination);
+    starterOsc.start(now);
+    starterLfo.start(now);
+    starterOsc.stop(now + 0.6);
+    starterLfo.stop(now + 0.6);
+
+    // Ignite the 12-cylinder synthesis engine right after starter crank
+    setTimeout(() => {
+      if (this.state !== 'cranking') return;
+      this.igniteV12();
+    }, 520);
+  }
+
+  igniteV12() {
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
-    this.masterGain.gain.exponentialRampToValueAtTime(0.22, this.ctx.currentTime + 0.45);
+    this.masterGain.gain.exponentialRampToValueAtTime(0.26, this.ctx.currentTime + 0.18);
 
     this.filter = this.ctx.createBiquadFilter();
     this.filter.type = 'lowpass';
-    this.filter.frequency.value = 340;
-    this.filter.Q.value = 2.6;
+    this.filter.frequency.value = 650;
+    this.filter.Q.value = EXHAUST_PROFILES[this.exhaustMode].q;
 
-    // Warm saturation for naturally aspirated exhaust bark
     const shaper = this.ctx.createWaveShaper();
     const curve = new Float32Array(256);
     for (let i = 0; i < 256; i++) {
       const x = (i * 2) / 256 - 1;
-      curve[i] = ((3 + 12) * x * 20 * (Math.PI / 180)) / (Math.PI + 12 * Math.abs(x));
+      curve[i] = ((3 + 14) * x * 20 * (Math.PI / 180)) / (Math.PI + 14 * Math.abs(x));
     }
     shaper.curve = curve;
 
@@ -768,13 +1093,14 @@ class VenenoV12Audio {
     this.masterGain.connect(this.analyser);
     this.analyser.connect(this.ctx.destination);
 
-    // 60° V12 harmonic ratios (firing order 6x engine speed + rich sub & overtones)
+    // 60° V12 rich harmonic stack
     const harmonics = [
-      { mult: 1.0, type: 'sawtooth', gain: 0.34 },
-      { mult: 1.5, type: 'triangle', gain: 0.28 },
+      { mult: 0.5, type: 'triangle', gain: 0.22 },
+      { mult: 1.0, type: 'sawtooth', gain: 0.32 },
+      { mult: 1.5, type: 'triangle', gain: 0.25 },
       { mult: 2.0, type: 'sawtooth', gain: 0.24 },
       { mult: 3.0, type: 'sawtooth', gain: 0.22 },
-      { mult: 6.0, type: 'triangle', gain: 0.16 }
+      { mult: 6.0, type: 'triangle', gain: 0.18 }
     ];
 
     this.oscs = harmonics.map((h) => {
@@ -788,15 +1114,33 @@ class VenenoV12Audio {
       return { osc, mult: h.mult };
     });
 
-    this.running = true;
-    // Ignition bark flare up to 2,600 RPM then settle to 950 RPM idle
-    this.rpm = 2700;
+    this.state = 'running';
+    // Dramatic cold-start flare to 3,000 RPM + torque kick!
+    this.rpm = 3050;
+    this.torqueTwist = -3.4;
+    this.spawnPulse(1.0, '#E8AC00');
+    this.spawnPulse(0.75, '#B6840C');
+
+    if (btnV12Rev) btnV12Rev.disabled = false;
+    if (btnV12Blip) btnV12Blip.disabled = false;
+    if (v12StatusHeadline) v12StatusHeadline.textContent = 'V12 Atmosférico en Marcha';
+    if (v12StatusSub) {
+      v12StatusSub.innerHTML = 'Mantén <strong>Acelerar V12</strong> o pulsa <strong>Golpe de Gas</strong> para sentir el par, el calor de los colectores y los 12 cilindros.';
+    }
+  }
+
+  blip() {
+    if (this.state !== 'running') return;
+    this.blipTimer = 0.38;
+    this.torqueTwist = -2.8;
+    this.spawnPulse(0.95, '#E8AC00');
   }
 
   stop() {
-    if (!this.running) return;
-    this.running = false;
+    if (this.state === 'off') return;
+    this.state = 'off';
     this.revving = false;
+    this.blipTimer = 0;
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.25);
     }
@@ -806,38 +1150,141 @@ class VenenoV12Audio {
       });
       this.oscs = [];
     }, 280);
+    if (btnV12Rev) btnV12Rev.disabled = true;
+    if (btnV12Blip) btnV12Blip.disabled = true;
   }
 
-  update() {
-    const targetRpm = !this.running ? 0 : this.revving ? 8400 : 950;
-    const rate = this.revving ? 0.085 : this.running ? 0.045 : 0.12;
-    this.rpm += (targetRpm - this.rpm) * rate;
-    if (!this.running && this.rpm < 25) this.rpm = 0;
+  update(dt) {
+    const nowMs = performance.now();
+    this.prevRpm = this.rpm;
 
-    // Slight natural idle flutter
-    const flutter = this.running && !this.revving ? Math.sin(performance.now() * 0.018) * 18 : 0;
-    const displayRpm = Math.max(0, Math.round(this.rpm + flutter));
-
-    if (this.running && this.ctx) {
-      // Base frequency derived from RPM (60° V12 scream at 8400 RPM)
-      const baseFreq = (Math.max(400, displayRpm) / 60) * 1.12;
-      const now = this.ctx.currentTime;
-      this.oscs.forEach(({ osc, mult }) => {
-        osc.frequency.setTargetAtTime(baseFreq * mult, now, 0.03);
-      });
-      const cutoff = 280 + (displayRpm / 8400) * 2600;
-      this.filter.frequency.setTargetAtTime(cutoff, now, 0.04);
-      const vol = 0.16 + (displayRpm / 8400) * 0.16;
-      this.masterGain.gain.setTargetAtTime(vol, now, 0.05);
+    if (this.blipTimer > 0) {
+      this.blipTimer = Math.max(0, this.blipTimer - dt);
+    }
+    if (this.popCooldown > 0) {
+      this.popCooldown = Math.max(0, this.popCooldown - dt);
     }
 
-    // Update UI tachometer
+    const throttleOn = this.state === 'running' && (this.revving || this.blipTimer > 0);
+    const targetRpm =
+      this.state === 'off'
+        ? 0
+        : this.state === 'cranking'
+          ? 340
+          : this.revving
+            ? 8400
+            : this.blipTimer > 0
+              ? 7100
+              : 950;
+
+    const rate = throttleOn ? 0.105 : this.state === 'running' ? 0.045 : 0.14;
+    this.rpm += (targetRpm - this.rpm) * rate;
+    if (this.state === 'off' && this.rpm < 20) this.rpm = 0;
+
+    // Detect rapid throttle lift-off from high RPM -> trigger Corsa/Sport exhaust crackle pop!
+    const dRpm = this.rpm - this.prevRpm;
+    if (this.state === 'running' && !throttleOn && dRpm < -90 && this.rpm > 4400 && this.popCooldown <= 0) {
+      this.playOverrunPop();
+      this.popCooldown = 0.24 + Math.random() * 0.18;
+    }
+
+    // Exhaust manifold temperature physics (24°C ambient -> 680°C at sustained 8400 rpm)
+    const targetTemp = this.state === 'off' ? 24 : 180 + (this.rpm / 8400) * 520;
+    this.tempC += (targetTemp - this.tempC) * (throttleOn ? 0.025 : 0.008);
+
+    const flutter = this.state === 'running' && !throttleOn ? Math.sin(nowMs * 0.019) * 20 : 0;
+    const displayRpm = Math.max(0, Math.round(this.rpm + flutter));
+
+    // Update Web Audio frequencies & exhaust valve profile
+    if (this.state === 'running' && this.ctx && this.filter && this.masterGain) {
+      const prof = EXHAUST_PROFILES[this.exhaustMode];
+      const baseFreq = (Math.max(400, displayRpm) / 60) * 1.14;
+      const now = this.ctx.currentTime;
+      this.oscs.forEach(({ osc, mult }) => {
+        osc.frequency.setTargetAtTime(baseFreq * mult, now, 0.025);
+      });
+      const cutoff = (320 + (displayRpm / 8400) * 2850) * prof.cutoffMult;
+      this.filter.frequency.setTargetAtTime(cutoff, now, 0.035);
+      this.filter.Q.setTargetAtTime(prof.q, now, 0.06);
+      const vol = (0.14 + (displayRpm / 8400) * 0.17) * prof.volMult;
+      this.masterGain.gain.setTargetAtTime(vol, now, 0.04);
+    }
+
+    // Emit periodic golden acoustic aura rings while running
+    if (this.state === 'running') {
+      const intervalMs = Math.max(150, 760 - (displayRpm / 8400) * 610);
+      if (nowMs - this.lastPulseTs > intervalMs) {
+        this.lastPulseTs = nowMs;
+        const intensity = Math.min(1, displayRpm / 8400);
+        this.spawnPulse(intensity, displayRpm > 6600 ? '#CD212A' : '#C89212');
+      }
+    }
+
+    // Kinetic 3D-like vibration & torque-roll directly on the floating transparent PNG V12!
+    if (v12EngineRig) {
+      if (this.state === 'off') {
+        v12EngineRig.classList.remove('engine-active');
+        v12EngineRig.style.transform = '';
+      } else {
+        v12EngineRig.classList.add('engine-active');
+        // Torque twist reacts sharply to acceleration spikes (dRpm > 0)
+        const targetTwist = Math.max(-3.6, Math.min(1.6, -dRpm * 0.012));
+        this.torqueTwist += (targetTwist - this.torqueTwist) * 0.18;
+
+        const norm = displayRpm / 8400;
+        const amp = this.state === 'cranking' ? 3.4 : 0.45 + norm * 3.1;
+        const freq = this.state === 'cranking' ? 0.055 : 0.065 + norm * 0.18;
+        const tx = Math.sin(nowMs * freq * 1.13) * amp;
+        const ty = Math.cos(nowMs * freq * 1.47) * (amp * 0.72);
+        const scale = 1 + norm * 0.032 + Math.abs(this.torqueTwist) * 0.005;
+
+        v12EngineRig.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotate(${this.torqueTwist.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+
+        if (v12FloorShadow) {
+          v12FloorShadow.style.transform = `translateX(${(tx * 0.6).toFixed(2)}px) scaleX(${(1 + norm * 0.06).toFixed(3)})`;
+          v12FloorShadow.style.opacity = String((0.75 + norm * 0.25).toFixed(2));
+        }
+      }
+    }
+
+    // Warm exhaust manifold thermal glow over the titanium 6-into-1 headers
+    if (v12HeatBloom) {
+      const heatRatio = Math.max(0, Math.min(1, (this.tempC - 160) / 500));
+      v12HeatBloom.style.opacity = (heatRatio * 0.92).toFixed(2);
+      v12HeatBloom.style.transform = `scale(${(0.92 + heatRatio * 0.24).toFixed(3)})`;
+    }
+
+    // Real-time 12-cylinder firing sequence indicator
+    if (this.state !== 'off' && displayRpm > 120) {
+      // Visual firing cadence scaled smoothly so human eye sees authentic V12 bank alternation
+      const stepsPerSec = 4 + (displayRpm / 8400) * 34;
+      this.firingAccum += dt * stepsPerSec;
+      if (this.firingAccum >= 1) {
+        this.firingAccum %= 1;
+        this.firingIdx = (this.firingIdx + 1) % V12_FIRING_ORDER.length;
+        const activeCyl = V12_FIRING_ORDER[this.firingIdx];
+        const prevCyl = V12_FIRING_ORDER[(this.firingIdx - 1 + 12) % 12];
+        const redline = displayRpm > 6600;
+        cylDotMap.forEach((el, num) => {
+          el.classList.remove('firing', 'firing-red');
+          if (num === activeCyl || (displayRpm > 3600 && num === prevCyl)) {
+            el.classList.add(redline ? 'firing-red' : 'firing');
+          }
+        });
+      }
+    } else {
+      cylDotMap.forEach((el) => el.classList.remove('firing', 'firing-red'));
+    }
+
+    // Update numeric telemetry readouts & tachometer bar
     if (rpmNumEl) rpmNumEl.textContent = displayRpm.toLocaleString('es-ES');
+    if (v12TempEl) v12TempEl.textContent = `Escape ${Math.round(this.tempC)} °C`;
     if (v12DbEl) {
-      if (!this.running) v12DbEl.textContent = 'Apagado';
-      else if (displayRpm > 6500) v12DbEl.textContent = '112 dB · Línea Roja';
-      else if (displayRpm > 2500) v12DbEl.textContent = '98 dB · Escape Abierto';
-      else v12DbEl.textContent = '78 dB · Ralentí V12';
+      if (this.state === 'off') v12DbEl.textContent = 'Apagado';
+      else if (this.state === 'cranking') v12DbEl.textContent = 'Arranque…';
+      else if (displayRpm > 6600) v12DbEl.textContent = '114 dB · Línea Roja';
+      else if (displayRpm > 2500) v12DbEl.textContent = '101 dB · Válvulas Abiertas';
+      else v12DbEl.textContent = '79 dB · Ralentí V12';
     }
 
     const litCount = Math.round((displayRpm / 8400) * rpmSegEls.length);
@@ -850,8 +1297,51 @@ class VenenoV12Audio {
       }
     });
 
-    v12PhotoWrap?.classList.toggle('revving', this.running && displayRpm > 3200);
+    this.drawAuraRings();
     this.drawWave(displayRpm);
+  }
+
+  drawAuraRings() {
+    if (!v12AuraCtx || !v12AuraCanvas) return;
+    const rect = v12AuraCanvas.getBoundingClientRect();
+    if (v12AuraCanvas.width !== Math.round(rect.width) || v12AuraCanvas.height !== Math.round(rect.height)) {
+      v12AuraCanvas.width = Math.max(300, Math.round(rect.width));
+      v12AuraCanvas.height = Math.max(240, Math.round(rect.height));
+    }
+    const w = v12AuraCanvas.width;
+    const h = v12AuraCanvas.height;
+    v12AuraCtx.clearRect(0, 0, w, h);
+
+    const cx = w * 0.5;
+    const cy = h * 0.44;
+    const maxR = Math.min(w, h) * 0.48;
+
+    // Subtle constant warm radial gallery halo behind the transparent V12 PNG
+    const halo = v12AuraCtx.createRadialGradient(cx, cy, maxR * 0.08, cx, cy, maxR);
+    halo.addColorStop(0, 'rgba(232, 172, 0, 0.11)');
+    halo.addColorStop(0.55, 'rgba(235, 224, 200, 0.18)');
+    halo.addColorStop(1, 'rgba(250, 249, 246, 0)');
+    v12AuraCtx.fillStyle = halo;
+    v12AuraCtx.fillRect(0, 0, w, h);
+
+    // Expanding acoustic shockwave rings
+    for (let i = this.pulses.length - 1; i >= 0; i--) {
+      const p = this.pulses[i];
+      p.radius += p.speed;
+      p.alpha *= 0.965;
+      if (p.alpha < 0.015 || p.radius > 1.05) {
+        this.pulses.splice(i, 1);
+        continue;
+      }
+      v12AuraCtx.save();
+      v12AuraCtx.beginPath();
+      v12AuraCtx.arc(cx, cy, p.radius * maxR, 0, Math.PI * 2);
+      v12AuraCtx.strokeStyle = p.color;
+      v12AuraCtx.globalAlpha = p.alpha;
+      v12AuraCtx.lineWidth = 2;
+      v12AuraCtx.stroke();
+      v12AuraCtx.restore();
+    }
   }
 
   drawWave(displayRpm) {
@@ -860,7 +1350,6 @@ class VenenoV12Audio {
     const h = waveCanvas.height;
     waveCtx.clearRect(0, 0, w, h);
 
-    // Subtle center axis
     waveCtx.strokeStyle = 'rgba(20, 21, 24, 0.08)';
     waveCtx.lineWidth = 1;
     waveCtx.beginPath();
@@ -868,11 +1357,11 @@ class VenenoV12Audio {
     waveCtx.lineTo(w, h / 2);
     waveCtx.stroke();
 
-    if (this.running && this.analyser) {
+    if (this.state === 'running' && this.analyser) {
       const data = new Uint8Array(this.analyser.frequencyBinCount);
       this.analyser.getByteTimeDomainData(data);
-      waveCtx.strokeStyle = displayRpm > 6800 ? '#CD212A' : '#B6840C';
-      waveCtx.lineWidth = 2;
+      waveCtx.strokeStyle = displayRpm > 6600 ? '#CD212A' : '#B6840C';
+      waveCtx.lineWidth = 2.2;
       waveCtx.beginPath();
       const slice = w / data.length;
       for (let i = 0; i < data.length; i++) {
@@ -886,34 +1375,90 @@ class VenenoV12Audio {
   }
 }
 
-const v12Audio = new VenenoV12Audio();
-function loopV12() {
-  v12Audio.update();
+let v12SectionVisible = false;
+const motorSectionEl = document.getElementById('motor');
+if (typeof IntersectionObserver !== 'undefined' && motorSectionEl) {
+  new IntersectionObserver(
+    (entries) => {
+      v12SectionVisible = entries[0].isIntersecting;
+    },
+    { rootMargin: '150px 0px' }
+  ).observe(motorSectionEl);
+}
+
+const v12Audio = new VenenoV12Experience();
+let lastV12Ts = performance.now();
+function loopV12(ts) {
+  const dt = Math.min((ts - lastV12Ts) / 1000, 0.05);
+  lastV12Ts = ts;
+  if (v12SectionVisible || v12Audio.state !== 'off') {
+    v12Audio.update(dt);
+  }
   requestAnimationFrame(loopV12);
 }
-loopV12();
+requestAnimationFrame(loopV12);
 
-btnV12Start?.addEventListener('click', () => {
-  if (!v12Audio.running) {
-    v12Audio.start();
-    btnV12Start.classList.add('running');
-    btnV12Start.querySelector('span').textContent = 'Apagar Motor';
-    if (btnV12Rev) btnV12Rev.disabled = false;
-  } else {
-    v12Audio.stop();
-    btnV12Start.classList.remove('running');
-    btnV12Start.querySelector('span').textContent = 'Arrancar Motor';
-    if (btnV12Rev) btnV12Rev.disabled = true;
+// Step 1: Flip open the iconic red Lamborghini aviation safety flap
+btnV12Flap?.addEventListener('click', () => {
+  ignitionHousing?.classList.add('cover-open');
+  v12Audio.playMechanicalClick();
+  if (v12StatusHeadline) v12StatusHeadline.textContent = '2. Pulsa START ENGINE para arrancar';
+  if (v12StatusSub) {
+    v12StatusSub.innerHTML = 'Cubierta de aviación abierta. Presiona el botón central para iniciar el motor <strong>V12 de 6.5 litros</strong>.';
   }
 });
 
+// Step 2: Start / Stop the V12
+btnV12Start?.addEventListener('click', () => {
+  ignitionHousing?.classList.add('cover-open');
+  if (v12Audio.state === 'off') {
+    v12Audio.start();
+    btnV12Start.classList.add('running');
+    if (v12StartLabel) v12StartLabel.textContent = 'STOP';
+    if (v12StatusHeadline) v12StatusHeadline.textContent = 'Encendiendo V12 6.5L…';
+  } else {
+    v12Audio.stop();
+    btnV12Start.classList.remove('running');
+    if (v12StartLabel) v12StartLabel.textContent = 'START';
+    if (v12StatusHeadline) v12StatusHeadline.textContent = 'Motor V12 Apagado';
+    if (v12StatusSub) {
+      v12StatusSub.innerHTML = 'Pulsa <strong>START ENGINE</strong> cuando quieras volver a despertar los 750 CV del Veneno.';
+    }
+  }
+});
+
+// Hold-to-Rev & Quick Throttle Blip ("Golpe de Gas")
 if (btnV12Rev) {
-  const startRev = () => { if (v12Audio.running) v12Audio.revving = true; };
-  const stopRev = () => { v12Audio.revving = false; };
+  const startRev = () => {
+    if (v12Audio.state === 'running') {
+      v12Audio.revving = true;
+      btnV12Rev.classList.add('revving');
+    }
+  };
+  const stopRev = () => {
+    v12Audio.revving = false;
+    btnV12Rev.classList.remove('revving');
+  };
   btnV12Rev.addEventListener('pointerdown', startRev);
   window.addEventListener('pointerup', stopRev);
   btnV12Rev.addEventListener('pointerleave', stopRev);
 }
+
+btnV12Blip?.addEventListener('click', () => {
+  v12Audio.blip();
+});
+
+// Exhaust Valve Acoustic Modes (Strada / Sport / Corsa)
+exhaustPills.forEach((pill) => {
+  pill.addEventListener('click', () => {
+    exhaustPills.forEach((p) => p.classList.remove('active'));
+    pill.classList.add('active');
+    v12Audio.exhaustMode = pill.dataset.exhaust || 'corsa';
+    if (v12Audio.state === 'running') {
+      v12Audio.playMechanicalClick();
+    }
+  });
+});
 
 /* ============================================================================
    4. MONOCOQUE COMPOSITE MATERIAL TABS

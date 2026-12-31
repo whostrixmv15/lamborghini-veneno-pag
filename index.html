@@ -159,49 +159,63 @@
           </div>
         </div>
 
-        <div class="webgl-stage-wrapper">
-          <canvas id="veneno-3d-canvas" aria-label="Modelo 3D interactivo del Lamborghini Veneno"></canvas>
+        <div class="container stage-360-workspace">
+          <div class="webgl-stage-wrapper">
+            <canvas id="veneno-3d-canvas" aria-label="Modelo 3D interactivo del Lamborghini Veneno 2013"></canvas>
 
-          <!-- Loader Overlay -->
-          <div id="webgl-loader" class="webgl-loader">
-            <div class="loader-ring"></div>
-            <div id="loader-status" class="loader-label">Cargando Lamborghini Veneno 3D…</div>
-            <div class="loader-bar-track">
-              <div id="loader-bar-fill" class="loader-bar-fill"></div>
+            <!-- Loader Overlay -->
+            <div id="webgl-loader" class="webgl-loader">
+              <div class="loader-ring"></div>
+              <div id="loader-status" class="loader-label">Cargando Lamborghini Veneno 3D…</div>
+              <div class="loader-bar-track">
+                <div id="loader-bar-fill" class="loader-bar-fill"></div>
+              </div>
             </div>
           </div>
 
-          <!-- Synchronized Angle Narrative Callout -->
-          <article class="angle-callout-card" aria-live="polite">
-            <div class="angle-callout-header">
-              <span id="callout-step" class="angle-step-tag">01 / VISTA FRONTAL</span>
-              <span id="callout-deg" class="angle-deg-badge mono">0°</span>
-            </div>
-            <h3 id="callout-title">Frontal en Flecha y Faros en Y</h3>
-            <p id="callout-desc">
-              El frontal actúa como un gran alerón aerodinámico con canales que alimentan el radiador y los frenos carbocerámicos. Desplaza hacia abajo para girar el Veneno 360°.
-            </p>
-          </article>
+          <aside class="stage-360-sidebar" aria-label="Información de ángulo y controles mecánicos">
+            <!-- Synchronized Angle Narrative Callout -->
+            <article class="angle-callout-card" aria-live="polite">
+              <div class="angle-callout-header">
+                <span id="callout-step" class="angle-step-tag">01 / VISTA FRONTAL</span>
+                <span id="callout-deg" class="angle-deg-badge mono">0°</span>
+              </div>
+              <h3 id="callout-title">Frontal en Flecha y Faros en Y</h3>
+              <p id="callout-desc">
+                El frontal actúa como un gran alerón aerodinámico con canales que alimentan el radiador y los frenos carbocerámicos. Desplaza hacia abajo para girar el Veneno 360°.
+              </p>
+            </article>
 
-          <!-- Live 3D Mechanical Animation Controls -->
-          <div class="stage-mech-toolbar" role="group" aria-label="Controles mecánicos 3D">
-            <button id="btn-mech-doors" class="mech-btn" type="button">
-              <span class="mech-dot"></span>
-              Puertas de Tijera
-            </button>
-            <button id="btn-mech-engine" class="mech-btn" type="button">
-              <span class="mech-dot"></span>
-              Tapa Motor V12
-            </button>
-            <button id="btn-mech-wing" class="mech-btn" type="button">
-              <span class="mech-dot"></span>
-              Alerón Activo
-            </button>
-            <button id="btn-mech-lights" class="mech-btn active" type="button">
-              <span class="mech-dot"></span>
-              Faros LED en Y
-            </button>
-          </div>
+            <!-- Live 3D Mechanical Animation Controls -->
+            <div class="stage-mech-panel">
+              <div class="mech-panel-label">
+                <span>Controles Interactivos 3D</span>
+                <span class="tricolore-bar" style="width: 24px;" aria-hidden="true"><span></span><span></span><span></span></span>
+              </div>
+              <div class="stage-mech-toolbar" role="group" aria-label="Controles mecánicos 3D">
+                <button id="btn-mech-wing" class="mech-btn" type="button">
+                  <span class="mech-dot"></span>
+                  Alerón LMP
+                </button>
+                <button id="btn-mech-hood" class="mech-btn" type="button">
+                  <span class="mech-dot"></span>
+                  Capó Frontal
+                </button>
+                <button id="btn-mech-engine" class="mech-btn" type="button">
+                  <span class="mech-dot"></span>
+                  Cubierta V12
+                </button>
+                <button id="btn-mech-lights" class="mech-btn active" type="button">
+                  <span class="mech-dot"></span>
+                  Faros LED Y
+                </button>
+                <button id="btn-mech-explode" class="mech-btn full-span" type="button">
+                  <span class="mech-dot"></span>
+                  Vista Despiece Aerodinámico
+                </button>
+              </div>
+            </div>
+          </aside>
         </div>
 
         <div class="container stage-360-footer">
@@ -293,22 +307,87 @@
         </div>
 
         <div class="v12-sound-deck reveal">
-          <div id="v12-photo-wrap" class="v12-photo-wrap">
-            <img
-              src="./assets/images/v12-engine.jpg"
-              alt="Motor V12 atmosférico de 6.5 litros del Lamborghini Veneno sobre pedestal de galería"
-            />
-            <span class="photo-tag-strip">6.498 cc · 750 CV · 690 Nm</span>
+          <!-- Seamless Transparent PNG Kinetic Engine Stage -->
+          <div class="v12-kinetic-stage">
+            <canvas id="v12-aura-canvas" class="v12-aura-canvas" aria-hidden="true"></canvas>
+
+            <div id="v12-engine-rig" class="v12-engine-rig">
+              <div id="v12-heat-bloom" class="v12-heat-bloom" aria-hidden="true"></div>
+              <img
+                id="v12-png-cutout"
+                class="v12-png-cutout"
+                src="./assets/images/v12-engine-cutout.png"
+                alt="Motor V12 atmosférico 6.5L del Lamborghini Veneno en recorte transparente PNG"
+              />
+            </div>
+
+            <div id="v12-floor-shadow" class="v12-floor-shadow" aria-hidden="true"></div>
+
+            <!-- Real-time 12-Cylinder Firing Sequence Monitor -->
+            <div class="v12-cylinders-panel" aria-label="Secuencia de encendido de los 12 cilindros">
+              <div class="v12-cyl-header">
+                <span>Orden de Encendido V12 · 60°</span>
+                <span id="v12-temp-readout" class="mono" style="color: var(--lambo-gold-deep);">Escape 24 °C</span>
+              </div>
+              <div class="v12-banks-grid">
+                <div class="v12-bank-row">
+                  <span class="v12-bank-label">Bancada A</span>
+                  <div class="v12-cyl-dot" data-cyl="1">1</div>
+                  <div class="v12-cyl-dot" data-cyl="2">2</div>
+                  <div class="v12-cyl-dot" data-cyl="3">3</div>
+                  <div class="v12-cyl-dot" data-cyl="4">4</div>
+                  <div class="v12-cyl-dot" data-cyl="5">5</div>
+                  <div class="v12-cyl-dot" data-cyl="6">6</div>
+                </div>
+                <div class="v12-bank-row">
+                  <span class="v12-bank-label">Bancada B</span>
+                  <div class="v12-cyl-dot" data-cyl="7">7</div>
+                  <div class="v12-cyl-dot" data-cyl="8">8</div>
+                  <div class="v12-cyl-dot" data-cyl="9">9</div>
+                  <div class="v12-cyl-dot" data-cyl="10">10</div>
+                  <div class="v12-cyl-dot" data-cyl="11">11</div>
+                  <div class="v12-cyl-dot" data-cyl="12">12</div>
+                </div>
+              </div>
+            </div>
           </div>
 
+          <!-- Lamborghini Fighter-Jet Ignition & Acoustic Console -->
           <div class="tachometer-panel">
-            <div>
-              <div class="eyebrow" style="margin-bottom: 6px;">
-                <span>Siente el Motor V12</span>
+            <div class="v12-exhaust-modes">
+              <div>
+                <div class="eyebrow" style="margin-bottom: 4px;">
+                  <span>Consola Acústica V12</span>
+                </div>
+                <strong style="font-size: 0.92rem; color: var(--ink-primary);">Válvulas de Escape</strong>
               </div>
-              <p style="font-size: 0.92rem; color: var(--ink-secondary);">
-                Arranca el propulsor atmosférico y mantén pulsado <strong>Acelerar V12</strong> para llevar las revoluciones hasta la línea roja de 8.400 rpm con síntesis acústica en vivo.
-              </p>
+              <div class="exhaust-mode-pills" role="group" aria-label="Modo acústico del escape">
+                <button class="exhaust-pill" data-exhaust="strada" type="button">Strada</button>
+                <button class="exhaust-pill" data-exhaust="sport" type="button">Sport</button>
+                <button class="exhaust-pill active" data-exhaust="corsa" type="button">Corsa</button>
+              </div>
+            </div>
+
+            <!-- Interactive Red Flip-Up Cover + Start/Stop Engine Button -->
+            <div class="ignition-deck">
+              <div id="ignition-housing" class="ignition-switch-housing">
+                <button id="btn-v12-flap" class="ignition-red-flap" type="button" aria-label="Levantar tapa roja de encendido">
+                  <span>ABRIR</span>
+                  <span style="font-size: 0.52rem; opacity: 0.85;">TAPA</span>
+                </button>
+                <button id="btn-v12-start" class="ignition-inner-btn" type="button" aria-label="Arrancar o apagar motor V12">
+                  <span class="ignition-led"></span>
+                  <span id="v12-start-label">START</span>
+                  <span style="font-size: 0.52rem; color: var(--ink-muted);">ENGINE</span>
+                </button>
+              </div>
+
+              <div class="ignition-copy">
+                <strong id="v12-status-headline">1. Levanta la tapa roja de aviación</strong>
+                <p id="v12-status-sub">
+                  Acciona la cubierta de seguridad y pulsa <strong>START ENGINE</strong> para escuchar el arranque de los 12 cilindros con vibración cinética real.
+                </p>
+              </div>
             </div>
 
             <div class="rpm-gauge-box">
@@ -328,15 +407,14 @@
               </div>
             </div>
 
-            <canvas id="audio-wave-canvas" class="audio-wave-canvas" width="520" height="58" aria-label="Visualizador acústico del motor V12"></canvas>
+            <canvas id="audio-wave-canvas" class="audio-wave-canvas" width="520" height="54" aria-label="Visualizador acústico del motor V12"></canvas>
 
             <div class="engine-controls-row">
-              <button id="btn-v12-start" class="btn-start-stop" type="button">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
-                <span>Arrancar Motor</span>
-              </button>
               <button id="btn-v12-rev" class="btn-rev" type="button" disabled>
-                Mantener para Acelerar V12
+                Mantener · Acelerar V12
+              </button>
+              <button id="btn-v12-blip" class="btn-blip" type="button" disabled>
+                Golpe de Gas
               </button>
             </div>
           </div>
@@ -609,23 +687,28 @@
 
         <div class="color-studio-grid reveal">
           <div class="color-3d-stage">
-            <canvas id="veneno-color-canvas" aria-label="Configurador de color 3D Lamborghini Veneno"></canvas>
-            <div class="color-stage-badge">
-              <span id="color-active-dot" class="color-swatch-dot" style="background: #B9BDC2;"></span>
-              <span id="color-active-name">Grigio Metalluro (Ginebra 2013)</span>
+            <div class="color-3d-viewport">
+              <canvas id="veneno-color-canvas" aria-label="Configurador de color 3D Lamborghini Veneno"></canvas>
+            </div>
+            <div class="color-stage-footer">
+              <div class="color-stage-badge">
+                <span id="color-active-dot" class="color-swatch-dot" style="background: #B9BDC2;"></span>
+                <span id="color-active-name">Grigio Metalluro (Original Ginebra 2013)</span>
+              </div>
+              <span class="color-stage-hint">Arrastra para rotar el Veneno 360°</span>
             </div>
           </div>
 
           <div class="color-swatches-panel" role="radiogroup" aria-label="Paleta de colores Lamborghini">
-            <button class="swatch-btn active" data-color="#B9BDC2" data-metal="0.62" data-rough="0.22" data-name="Grigio Metalluro (Ginebra 2013)" type="button">
-              <span class="swatch-orb" style="background: linear-gradient(135deg, #DCE0E5, #9EA3AA);"></span>
+            <button class="swatch-btn active" data-tint="#A9AEB4" data-swatch="#A9AEB4" data-metal="0.72" data-rough="0.18" data-name="Grigio Metalluro (Original Ginebra 2013)" type="button">
+              <span class="swatch-orb" style="background: linear-gradient(135deg, #DCE0E5, #8D9299);"></span>
               <span class="swatch-info">
                 <strong>Grigio Metalluro</strong>
                 <span>Acabado metálico oficial de lanzamiento con detalles Tricolore</span>
               </span>
             </button>
 
-            <button class="swatch-btn" data-color="#F2F1EC" data-metal="0.18" data-rough="0.16" data-name="Bianco Isis" type="button">
+            <button class="swatch-btn" data-tint="#F2F0EA" data-swatch="#F2F0EA" data-metal="0.24" data-rough="0.14" data-name="Bianco Isis" type="button">
               <span class="swatch-orb" style="background: linear-gradient(135deg, #FFFFFF, #E2DFD7);"></span>
               <span class="swatch-info">
                 <strong>Bianco Isis</strong>
@@ -633,7 +716,7 @@
               </span>
             </button>
 
-            <button class="swatch-btn" data-color="#E8AC00" data-metal="0.38" data-rough="0.18" data-name="Giallo Orion" type="button">
+            <button class="swatch-btn" data-tint="#F2B705" data-swatch="#E8AC00" data-metal="0.46" data-rough="0.16" data-name="Giallo Orion" type="button">
               <span class="swatch-orb" style="background: linear-gradient(135deg, #FFD23F, #D99500);"></span>
               <span class="swatch-info">
                 <strong>Giallo Orion</strong>
@@ -641,7 +724,7 @@
               </span>
             </button>
 
-            <button class="swatch-btn" data-color="#B81D24" data-metal="0.48" data-rough="0.19" data-name="Rosso Veneno" type="button">
+            <button class="swatch-btn" data-tint="#C81922" data-swatch="#B81D24" data-metal="0.56" data-rough="0.16" data-name="Rosso Veneno" type="button">
               <span class="swatch-orb" style="background: linear-gradient(135deg, #E22C34, #8D1218);"></span>
               <span class="swatch-info">
                 <strong>Rosso Veneno</strong>
@@ -649,7 +732,7 @@
               </span>
             </button>
 
-            <button class="swatch-btn" data-color="#68B82E" data-metal="0.35" data-rough="0.2" data-name="Verde Ithaca" type="button">
+            <button class="swatch-btn" data-tint="#58B924" data-swatch="#58B924" data-metal="0.44" data-rough="0.17" data-name="Verde Ithaca" type="button">
               <span class="swatch-orb" style="background: linear-gradient(135deg, #8EE04C, #478B19);"></span>
               <span class="swatch-info">
                 <strong>Verde Ithaca</strong>
@@ -657,7 +740,7 @@
               </span>
             </button>
 
-            <button class="swatch-btn" data-color="#C9A24D" data-metal="0.68" data-rough="0.2" data-name="Oro Elios" type="button">
+            <button class="swatch-btn" data-tint="#C99D3E" data-swatch="#C99D3E" data-metal="0.76" data-rough="0.17" data-name="Oro Elios" type="button">
               <span class="swatch-orb" style="background: linear-gradient(135deg, #E7C97E, #A67E2B);"></span>
               <span class="swatch-info">
                 <strong>Oro Elios</strong>
