@@ -172,12 +172,12 @@ function createSoftCarShadowTexture() {
   c.height = 512;
   const ctx = c.getContext('2d');
   // Soft elliptical studio footprint shadow directly under the Veneno
-  const grad = ctx.createRadialGradient(128, 256, 18, 128, 256, 120);
-  grad.addColorStop(0, 'rgba(20, 21, 24, 0.34)');
-  grad.addColorStop(0.58, 'rgba(20, 21, 24, 0.16)');
-  grad.addColorStop(1, 'rgba(20, 21, 24, 0)');
   ctx.save();
   ctx.scale(1, 2);
+  const grad = ctx.createRadialGradient(128, 128, 14, 128, 128, 118);
+  grad.addColorStop(0, 'rgba(20, 21, 24, 0.30)');
+  grad.addColorStop(0.55, 'rgba(20, 21, 24, 0.14)');
+  grad.addColorStop(1, 'rgba(20, 21, 24, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 256);
   ctx.restore();
