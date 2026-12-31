@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lamborghini Veneno LP 750-4 — Experiencia Interactiva 360° | Sant'Agata Bolognese</title>
+  <meta name="description" content="Descubre el Lamborghini Veneno LP 750-4 en una experiencia editorial interactiva 360° con modelo 3D sincronizado al scroll, simulador de motor V12, túnel de viento y configurador policromático." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 46'%3E%3Cpath d='M20 2L37 8V22C37 33.2 29.4 40.8 20 44C10.6 40.8 3 33.2 3 22V8L20 2Z' fill='%23141518' stroke='%23E8AC00' stroke-width='2.5'/%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Scroll Progress Hairline -->
+  <div class="scroll-progress-track" aria-hidden="true">
+    <div id="scroll-progress-fill" class="scroll-progress-fill"></div>
+  </div>
+
+  <!-- Top Header + Maserati-Style Sticky Model Sub-Navigation -->
+  <header class="site-header">
+    <div class="container header-main">
+      <a href="#introduccion" class="brand-lockup" aria-label="Lamborghini Veneno Inicio">
+        <!-- Minimalist Gold Lamborghini Shield SVG Emblem -->
+        <svg class="brand-shield" viewBox="0 0 40 46" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M20 2L37 8V22C37 33.2 29.4 40.8 20 44C10.6 40.8 3 33.2 3 22V8L20 2Z" fill="#FAF9F6" stroke="#B6840C" stroke-width="2.2"/>
+          <path d="M20 5.5L33.5 10.3V21.8C33.5 31 27.3 37.3 20 40.1C12.7 37.3 6.5 31 6.5 21.8V10.3L20 5.5Z" fill="#141518"/>
+          <path d="M12.5 27.5C14.2 22.8 18.2 19.6 22.8 18.8C25.5 18.3 27.4 16.9 28.4 15.2C27.9 17.8 26.8 19.6 25.1 20.8C27.1 21.2 28.4 22.7 28.9 24.5C27.1 23.7 25.4 23.6 23.8 24.2L25.6 30.8H22.4L20.5 26.2L17.4 30.8H14.3L16.5 25.8L12.5 27.5Z" fill="#E8AC00"/>
+          <rect x="11" y="11.2" width="18" height="2" rx="1" fill="#E8AC00"/>
+        </svg>
+        <div class="brand-text">
+          <span class="brand-name">Lamborghini</span>
+          <span class="brand-sub">Sant'Agata Bolognese · 50º Aniversario</span>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <a href="#aceleracion" class="btn-outline">Simular 0–355 km/h</a>
+        <a href="#colores" class="btn-gold">Configurador 3D</a>
+      </div>
+    </div>
+
+    <nav class="model-subnav" aria-label="Navegación del modelo Veneno">
+      <div class="container subnav-inner">
+        <div class="subnav-model-tag">
+          <span class="tricolore-bar" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>VENENO LP 750-4</span>
+        </div>
+        <div class="subnav-links" id="subnav-links">
+          <a href="#introduccion" class="subnav-link active">Inicio</a>
+          <a href="#showcase-360" class="subnav-link">360° 3D</a>
+          <a href="#motor" class="subnav-link">Motor V12</a>
+          <a href="#monocasco" class="subnav-link">Monocasco</a>
+          <a href="#aceleracion" class="subnav-link">Prestaciones</a>
+          <a href="#modos" class="subnav-link">Modos</a>
+          <a href="#interior" class="subnav-link">Interior</a>
+          <a href="#colores" class="subnav-link">Colores 3D</a>
+          <a href="#aerodinamica" class="subnav-link">Aerodinámica</a>
+          <a href="#especificaciones" class="subnav-link">Ficha Técnica</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================================================================
+         SECTION 1: EDITORIAL HERO (LIGHT STUDIO GALLERY)
+         ================================================================ -->
+    <section id="introduccion" class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-meta-row">
+            <span class="tricolore-bar" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="hero-edition">Few-Off · Solo 3 Coupé en el Mundo</span>
+          </div>
+
+          <h1 class="hero-title">
+            VENENO
+            <span class="serif-italic">Una leyenda de su especie</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            Creado para celebrar los 50 años de Automobili Lamborghini. La eficiencia aerodinámica de un prototipo de competición LMP homologada para la carretera, esculpida íntegramente en fibra de carbono.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#showcase-360" class="btn-ink">
+              Explorar en 360°
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+            </a>
+            <a href="#motor" class="btn-outline">Escuchar el V12</a>
+          </div>
+
+          <div class="hero-kpi-strip">
+            <div class="kpi-item">
+              <span class="kpi-value mono">750<span class="kpi-unit">CV</span></span>
+              <span class="kpi-label">Motor V12 6.5L</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-value mono">2,8<span class="kpi-unit">s</span></span>
+              <span class="kpi-label">0–100 km/h</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-value mono">355<span class="kpi-unit">km/h</span></span>
+              <span class="kpi-label">Velocidad Máx.</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-value mono">1.450<span class="kpi-unit">kg</span></span>
+              <span class="kpi-label">Peso en Seco</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-media-frame">
+          <img
+            src="./assets/images/hero-pavilion.jpg"
+            alt="Lamborghini Veneno Coupé en pabellón arquitectónico de Sant'Agata Bolognese"
+          />
+          <div class="hero-caption-float">
+            <div>
+              <strong>Pabellón Sant'Agata · Edición 50º Aniversario</strong>
+              <span>Monocasco CFRP · Relación peso/potencia 1,93 kg/CV</span>
+            </div>
+            <span class="tricolore-bar" aria-hidden="true"><span></span><span></span><span></span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 2: SCROLL-DRIVEN 360° 3D TURNTABLE (FRONTAL TO FULL 360°)
+         ================================================================ -->
+    <section id="showcase-360" class="scroll-360-section" aria-label="Recorrido 360 grados Lamborghini Veneno">
+      <div class="scroll-360-sticky">
+        <div class="container stage-360-header">
+          <div class="stage-360-title-wrap">
+            <div class="eyebrow">
+              <span>Estudio Interactivo 3D · 360° desde el Frontal</span>
+            </div>
+            <h2>
+              ESCULPIDO <span class="serif-italic">por el viento</span>
+            </h2>
+          </div>
+
+          <div class="stage-mode-switch" role="group" aria-label="Modo de cámara 360">
+            <button id="btn-mode-scroll" class="mode-pill-btn active" type="button">Scroll 360°</button>
+            <button id="btn-mode-free" class="mode-pill-btn" type="button">Órbita Libre</button>
+          </div>
+        </div>
+
+        <div class="webgl-stage-wrapper">
+          <canvas id="veneno-3d-canvas" aria-label="Modelo 3D interactivo del Lamborghini Veneno"></canvas>
+
+          <!-- Loader Overlay -->
+          <div id="webgl-loader" class="webgl-loader">
+            <div class="loader-ring"></div>
+            <div id="loader-status" class="loader-label">Cargando Lamborghini Veneno 3D…</div>
+            <div class="loader-bar-track">
+              <div id="loader-bar-fill" class="loader-bar-fill"></div>
+            </div>
+          </div>
+
+          <!-- Synchronized Angle Narrative Callout -->
+          <article class="angle-callout-card" aria-live="polite">
+            <div class="angle-callout-header">
+              <span id="callout-step" class="angle-step-tag">01 / VISTA FRONTAL</span>
+              <span id="callout-deg" class="angle-deg-badge mono">0°</span>
+            </div>
+            <h3 id="callout-title">Frontal en Flecha y Faros en Y</h3>
+            <p id="callout-desc">
+              El frontal actúa como un gran alerón aerodinámico con canales que alimentan el radiador y los frenos carbocerámicos. Desplaza hacia abajo para girar el Veneno 360°.
+            </p>
+          </article>
+
+          <!-- Live 3D Mechanical Animation Controls -->
+          <div class="stage-mech-toolbar" role="group" aria-label="Controles mecánicos 3D">
+            <button id="btn-mech-doors" class="mech-btn" type="button">
+              <span class="mech-dot"></span>
+              Puertas de Tijera
+            </button>
+            <button id="btn-mech-engine" class="mech-btn" type="button">
+              <span class="mech-dot"></span>
+              Tapa Motor V12
+            </button>
+            <button id="btn-mech-wing" class="mech-btn" type="button">
+              <span class="mech-dot"></span>
+              Alerón Activo
+            </button>
+            <button id="btn-mech-lights" class="mech-btn active" type="button">
+              <span class="mech-dot"></span>
+              Faros LED en Y
+            </button>
+          </div>
+        </div>
+
+        <div class="container stage-360-footer">
+          <div class="camera-presets" role="group" aria-label="Ángulos predefinidos">
+            <button class="preset-btn active" data-angle="0" type="button">Frontal 0°</button>
+            <button class="preset-btn" data-angle="55" type="button">3/4 Frontal</button>
+            <button class="preset-btn" data-angle="95" type="button">Perfil 90°</button>
+            <button class="preset-btn" data-angle="180" type="button">Trasera 180°</button>
+            <button class="preset-btn" data-angle="265" type="button">Lateral Izq.</button>
+          </div>
+
+          <div class="scrubber-wrap">
+            <span>Rotación 360°</span>
+            <input id="angle-scrubber" class="angle-slider" type="range" min="0" max="360" step="1" value="0" aria-label="Control manual de ángulo 360 grados" />
+            <span id="scrubber-deg" class="mono">000°</span>
+          </div>
+
+          <div class="scroll-hint-inline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B6840C" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+            <span>Haz scroll o arrastra para girar</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 3: VENENO ROADSTER ("MÁS ALLÁ DEL CIELO")
+         ================================================================ -->
+    <section id="roadster" class="roadster-section">
+      <div class="container editorial-split reveal">
+        <div>
+          <div class="eyebrow">
+            <span class="tricolore-bar" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span>Veneno Roadster · Sin Techo</span>
+          </div>
+          <h2 class="editorial-title">
+            MÁS ALLÁ <span class="serif-italic">del cielo.</span>
+          </h2>
+          <p class="section-lead" style="margin-top: 20px;">
+            Sin techo, sin compromisos. El Lamborghini Veneno Roadster eleva la conexión sensorial entre piloto, aire y los doce cilindros atmosféricos a su máxima expresión, con solo nueve unidades producidas en todo el mundo.
+          </p>
+
+          <div class="stat-inline-grid">
+            <div class="stat-inline">
+              <strong class="mono">9</strong>
+              <span>Unidades Globales</span>
+            </div>
+            <div class="stat-inline">
+              <strong class="mono">2,9 s</strong>
+              <span>0–100 km/h</span>
+            </div>
+            <div class="stat-inline">
+              <strong class="mono">355 km/h</strong>
+              <span>A Cielo Abierto</span>
+            </div>
+          </div>
+
+          <a href="#colores" class="btn-outline">Ver acabado Rosso Veneno en 3D</a>
+        </div>
+
+        <div class="editorial-photo-card">
+          <img
+            src="./assets/images/roadster-sky.jpg"
+            alt="Lamborghini Veneno Roadster en Rosso Veneno frente al mar Mediterráneo"
+          />
+          <span class="photo-tag-strip">
+            <span class="tricolore-bar" style="width: 24px;" aria-hidden="true"><span></span><span></span><span></span></span>
+            Rosso Veneno · Edición Especial
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 4: EL MOTOR V12 6.5L + WEB AUDIO SYNTHESIZER
+         ================================================================ -->
+    <section id="motor" class="engine-section">
+      <div class="container">
+        <div class="reveal">
+          <div class="eyebrow">
+            <span>Propulsor Atmosférico V12 · 60°</span>
+          </div>
+          <h2 class="editorial-title">
+            EL CORAZÓN <span class="serif-italic">palpitante</span> del Veneno
+          </h2>
+          <p class="section-lead" style="margin-top: 16px;">
+            Doce cilindros de aspiración natural, 6.498 cc y 750 CV a 8.400 rpm. Sin turbocompresores, sin filtros: una sinfonía mecánica directa desde Sant'Agata Bolognese.
+          </p>
+        </div>
+
+        <div class="v12-sound-deck reveal">
+          <div id="v12-photo-wrap" class="v12-photo-wrap">
+            <img
+              src="./assets/images/v12-engine.jpg"
+              alt="Motor V12 atmosférico de 6.5 litros del Lamborghini Veneno sobre pedestal de galería"
+            />
+            <span class="photo-tag-strip">6.498 cc · 750 CV · 690 Nm</span>
+          </div>
+
+          <div class="tachometer-panel">
+            <div>
+              <div class="eyebrow" style="margin-bottom: 6px;">
+                <span>Siente el Motor V12</span>
+              </div>
+              <p style="font-size: 0.92rem; color: var(--ink-secondary);">
+                Arranca el propulsor atmosférico y mantén pulsado <strong>Acelerar V12</strong> para llevar las revoluciones hasta la línea roja de 8.400 rpm con síntesis acústica en vivo.
+              </p>
+            </div>
+
+            <div class="rpm-gauge-box">
+              <div class="rpm-readout">
+                <span id="rpm-num" class="rpm-num mono">0</span>
+                <span class="rpm-sub">RPM · <span id="v12-db-readout">Apagado</span></span>
+              </div>
+              <div class="rpm-bar-container">
+                <div id="rpm-segments" class="rpm-segments" aria-hidden="true"></div>
+                <div class="rpm-scale-labels mono">
+                  <span>0</span>
+                  <span>2k</span>
+                  <span>4k</span>
+                  <span>6k</span>
+                  <span>8.4k</span>
+                </div>
+              </div>
+            </div>
+
+            <canvas id="audio-wave-canvas" class="audio-wave-canvas" width="520" height="58" aria-label="Visualizador acústico del motor V12"></canvas>
+
+            <div class="engine-controls-row">
+              <button id="btn-v12-start" class="btn-start-stop" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+                <span>Arrancar Motor</span>
+              </button>
+              <button id="btn-v12-rev" class="btn-rev" type="button" disabled>
+                Mantener para Acelerar V12
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 5: MONOCASCO DE FIBRA DE CARBONO
+         ================================================================ -->
+    <section id="monocasco" class="monocoque-section">
+      <div class="container">
+        <div class="editorial-split reverse reveal">
+          <div class="editorial-photo-card">
+            <img
+              src="./assets/images/monocoque.jpg"
+              alt="Monocasco de fibra de carbono CFRP del Lamborghini Veneno en estudio luminoso"
+            />
+            <span class="photo-tag-strip">CFRP Monocoque · Forged Composites®</span>
+          </div>
+
+          <div>
+            <div class="eyebrow">
+              <span>Ingeniería Ultraligera</span>
+            </div>
+            <h2 class="editorial-title">
+              ULTRA-RÁPIDO Y <span class="serif-italic">ligero</span> como el aire
+            </h2>
+            <p class="section-lead" style="margin-top: 16px;">
+              Cada panel exterior y la célula estructural completa están fabricados en polímero reforzado con fibra de carbono (CFRP), reduciendo el peso en 125 kg respecto al Aventador.
+            </p>
+
+            <div class="material-tabs" role="tablist" aria-label="Materiales compuestos Lamborghini">
+              <button class="mat-tab active" data-mat="cfrp" type="button">Monocasco CFRP</button>
+              <button class="mat-tab" data-mat="forged" type="button">Forged Composites®</button>
+              <button class="mat-tab" data-mat="carbonskin" type="button">CarbonSkin®</button>
+            </div>
+
+            <div class="mat-detail-box" aria-live="polite">
+              <h4 id="mat-title">Célula Monocasco de Fibra de Carbono</h4>
+              <p id="mat-desc">
+                Con un peso estructural de apenas 147,5 kg y rigidez torsional superior a 35.000 Nm/grado, el monocasco se une a subchasis delantero y trasero de aluminio para una precisión milimétrica en curva.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="monocoque-metrics reveal">
+          <div class="metric-card">
+            <div class="metric-big mono">147,5<small>kg</small></div>
+            <div class="metric-title">Peso del Monocasco</div>
+            <div class="metric-desc">Célula integral de carbono curada en autoclave.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-big mono">1.450<small>kg</small></div>
+            <div class="metric-title">Peso Total en Seco</div>
+            <div class="metric-desc">125 kg más ligero que el Aventador LP 700-4.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-big mono">1,93<small>kg/CV</small></div>
+            <div class="metric-title">Relación Peso / Potencia</div>
+            <div class="metric-desc">Aceleración instantánea en cualquier marcha.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-big mono">43/57<small>%</small></div>
+            <div class="metric-title">Reparto de Masas</div>
+            <div class="metric-desc">Equilibrio central con tracción integral Haldex.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 6: HOLD SPACEBAR LAUNCH SIMULATOR (MASERATI SIGNATURE!)
+         ================================================================ -->
+    <section id="aceleracion" class="launch-section">
+      <div class="container">
+        <div class="reveal">
+          <div class="eyebrow">
+            <span>La Audacia del Veneno</span>
+          </div>
+          <h2 class="editorial-title">
+            SANGRE CALIENTE <span class="serif-italic">y pureza</span>
+          </h2>
+          <p class="section-lead" style="margin-top: 14px;">
+            Experimenta la entrega de potencia de la transmisión ISR de 7 velocidades. Mantén pulsada la barra espaciadora o el botón de lanzamiento para acelerar de 0 a 355 km/h.
+          </p>
+        </div>
+
+        <div id="launch-cluster-card" class="launch-cluster-card reveal">
+          <div class="cluster-top-row">
+            <div class="cluster-mode-badge">
+              <span class="tricolore-bar" aria-hidden="true"><span></span><span></span><span></span></span>
+              <span>TELEMETRÍA VENENO · CORSA LAUNCH CONTROL</span>
+            </div>
+            <div class="milestone-chips">
+              <span id="mile-100" class="milestone-chip mono">0–100 km/h · 2,8 s</span>
+              <span id="mile-200" class="milestone-chip mono">0–200 km/h · 8,6 s</span>
+              <span id="mile-355" class="milestone-chip mono">VMAX · 355 km/h</span>
+            </div>
+          </div>
+
+          <div class="cluster-main-grid">
+            <div class="cluster-gauge-col">
+              <div class="telemetry-box">
+                <label>Cronómetro</label>
+                <div id="launch-timer" class="tele-val mono">0.00 s</div>
+              </div>
+              <div class="telemetry-box">
+                <label>Régimen del Motor</label>
+                <div id="launch-rpm" class="tele-val mono">950 RPM</div>
+              </div>
+            </div>
+
+            <div class="speed-center-dial">
+              <div id="launch-gear" class="gear-indicator mono">N</div>
+              <div id="launch-speed" class="speed-number mono">0</div>
+              <div class="speed-unit">KM/H</div>
+              <div class="launch-progress-bar">
+                <div id="launch-progress-fill" class="launch-progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="cluster-gauge-col">
+              <div class="telemetry-box">
+                <label>Aceleración Longitudinal</label>
+                <div id="launch-gforce" class="tele-val mono">0.00 G</div>
+              </div>
+              <div class="telemetry-box">
+                <label>Carga Aerodinámica</label>
+                <div id="launch-downforce" class="tele-val mono">0 kg</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="launch-controls-bar">
+            <button id="btn-hold-launch" class="btn-hold-launch" type="button">
+              <span>Mantener Pulsado para Acelerar</span>
+              <span class="kbd-chip">ESPACIO</span>
+            </button>
+            <button id="btn-reset-launch" class="btn-outline" type="button">Reiniciar Telemetría</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 7: MODOS DE CONDUCCIÓN (STRADA · SPORT · CORSA)
+         ================================================================ -->
+    <section id="modos" class="modes-section">
+      <div class="container">
+        <div class="reveal">
+          <div class="eyebrow">
+            <span>Tecnología de Conducción</span>
+          </div>
+          <h2 class="editorial-title">
+            3 MODOS <span class="serif-italic">de carácter</span>
+          </h2>
+          <p class="section-lead" style="margin-top: 14px;">
+            Desde la serenidad de las carreteras italianas hasta la agresividad inmediata de un circuito profesional. El sistema Drive Select recalibra cambio ISR, tracción integral y suspensión push-rod en milisegundos.
+          </p>
+        </div>
+
+        <div class="modes-selector-row reveal" role="tablist" aria-label="Modos de conducción">
+          <button class="drive-mode-card active" data-mode="strada" type="button">
+            <div class="drive-mode-num mono">01 / EQUILIBRIO</div>
+            <h3>Strada</h3>
+            <p>Entrega fluida y máxima tracción para disfrutar del V12 en carretera abierta con confort refinado.</p>
+          </button>
+
+          <button class="drive-mode-card" data-mode="sport" type="button">
+            <div class="drive-mode-num mono">02 / DINÁMICA</div>
+            <h3>Sport</h3>
+            <p>Hasta el 90% del par enviado al eje trasero, dirección más directa y válvulas de escape abiertas.</p>
+          </button>
+
+          <button class="drive-mode-card" data-mode="corsa" type="button">
+            <div class="drive-mode-num mono">03 / CIRCUITO</div>
+            <h3>Corsa</h3>
+            <p>Cambios ISR en 50 milisegundos, Launch Control activo y respuesta aerodinámica sin concesiones.</p>
+          </button>
+        </div>
+
+        <div class="mode-telemetry-panel reveal">
+          <div>
+            <div class="eyebrow" style="margin-bottom: 8px;"><span>Configuración Activa</span></div>
+            <h3 id="mode-active-title" style="font-size: 1.9rem; font-weight: 600; margin-bottom: 10px;">Modo STRADA</h3>
+            <p id="mode-active-desc" style="color: var(--ink-secondary); line-height: 1.7;">
+              Calibrado para el uso en carretera abierta: la transmisión ISR realiza cambios suaves, la tracción integral Haldex prioriza la estabilidad y los amortiguadores horizontales push-rod absorben las irregularidades con precisión.
+            </p>
+          </div>
+
+          <div id="mode-bars-list" class="mode-bars-list">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 8: ESTILO INTERIOR Y ERGONOMÍA
+         ================================================================ -->
+    <section id="interior" class="interior-section">
+      <div class="container">
+        <div class="editorial-split reveal">
+          <div>
+            <div class="eyebrow">
+              <span>Estilo Interior · Ergonomía</span>
+            </div>
+            <h2 class="editorial-title">
+              LUJO con <span class="serif-italic">un propósito</span>
+            </h2>
+            <p class="section-lead" style="margin-top: 16px;">
+              Inspirado en la cabina de un caza y en los prototipos de resistencia. Los asientos monocasco en Forged Composites® y el tejido exclusivo CarbonSkin® envuelven al piloto con un minimalismo funcional y luminoso.
+            </p>
+
+            <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px;">
+              <button id="btn-interior-open-doors" class="btn-ink" type="button">
+                Abrir Puertas de Tijera en 3D
+              </button>
+              <a href="#especificaciones" class="btn-outline">Ver Cotas Interiores</a>
+            </div>
+          </div>
+
+          <div class="editorial-photo-card">
+            <img
+              src="./assets/images/interior.jpg"
+              alt="Interior luminoso del Lamborghini Veneno con puertas de tijera abiertas y CarbonSkin"
+            />
+            <span class="photo-tag-strip">CarbonSkin® · Selector de Vuelo</span>
+          </div>
+        </div>
+
+        <div class="interior-features-grid reveal">
+          <article class="feature-tile">
+            <div class="feature-tile-num mono">01 / ERGONOMÍA</div>
+            <h4>Puertas de Tijera Icónicas</h4>
+            <p>Firma inconfundible de los V12 de Lamborghini desde el Countach: apertura vertical asistida que facilita el acceso sobre el ancho umbral de fibra de carbono.</p>
+          </article>
+          <article class="feature-tile">
+            <div class="feature-tile-num mono">02 / MATERIAL PATENTADO</div>
+            <h4>Tejido CarbonSkin®</h4>
+            <p>Fibra de carbono flexible impregnada con resina especial que mantiene un tacto textil ultraligero en el revestimiento del techo, tablero y paneles.</p>
+          </article>
+          <article class="feature-tile">
+            <div class="feature-tile-num mono">03 / COCKPIT DIGITAL</div>
+            <h4>Instrumentación de Competición</h4>
+            <p>Pantalla TFT rediseñada con lectura de fuerzas G, barra de revoluciones progresiva y botón de encendido oculto bajo cubierta roja abatible.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 9: ESTUDIO DE COLORES POLICROMÁTICOS EN VIVO 3D
+         ================================================================ -->
+    <section id="colores" class="colors-section">
+      <div class="container">
+        <div class="reveal">
+          <div class="eyebrow">
+            <span>Ad Personam · Estudio 3D en Tiempo Real</span>
+          </div>
+          <h2 class="editorial-title">
+            POSIBILIDADES <span class="serif-italic">policromáticas</span>
+          </h2>
+          <p class="section-lead" style="margin-top: 14px;">
+            Selecciona un acabado oficial de Lamborghini para pintar la carrocería 3D al instante con barniz bicapa de alta reflectividad y gira el Veneno libremente.
+          </p>
+        </div>
+
+        <div class="color-studio-grid reveal">
+          <div class="color-3d-stage">
+            <canvas id="veneno-color-canvas" aria-label="Configurador de color 3D Lamborghini Veneno"></canvas>
+            <div class="color-stage-badge">
+              <span id="color-active-dot" class="color-swatch-dot" style="background: #B9BDC2;"></span>
+              <span id="color-active-name">Grigio Metalluro (Ginebra 2013)</span>
+            </div>
+          </div>
+
+          <div class="color-swatches-panel" role="radiogroup" aria-label="Paleta de colores Lamborghini">
+            <button class="swatch-btn active" data-color="#B9BDC2" data-metal="0.62" data-rough="0.22" data-name="Grigio Metalluro (Ginebra 2013)" type="button">
+              <span class="swatch-orb" style="background: linear-gradient(135deg, #DCE0E5, #9EA3AA);"></span>
+              <span class="swatch-info">
+                <strong>Grigio Metalluro</strong>
+                <span>Acabado metálico oficial de lanzamiento con detalles Tricolore</span>
+              </span>
+            </button>
+
+            <button class="swatch-btn" data-color="#F2F1EC" data-metal="0.18" data-rough="0.16" data-name="Bianco Isis" type="button">
+              <span class="swatch-orb" style="background: linear-gradient(135deg, #FFFFFF, #E2DFD7);"></span>
+              <span class="swatch-info">
+                <strong>Bianco Isis</strong>
+                <span>Blanco perla sólido inspirado en la pureza arquitectónica</span>
+              </span>
+            </button>
+
+            <button class="swatch-btn" data-color="#E8AC00" data-metal="0.38" data-rough="0.18" data-name="Giallo Orion" type="button">
+              <span class="swatch-orb" style="background: linear-gradient(135deg, #FFD23F, #D99500);"></span>
+              <span class="swatch-info">
+                <strong>Giallo Orion</strong>
+                <span>El amarillo perlado más icónico de Sant'Agata Bolognese</span>
+              </span>
+            </button>
+
+            <button class="swatch-btn" data-color="#B81D24" data-metal="0.48" data-rough="0.19" data-name="Rosso Veneno" type="button">
+              <span class="swatch-orb" style="background: linear-gradient(135deg, #E22C34, #8D1218);"></span>
+              <span class="swatch-info">
+                <strong>Rosso Veneno</strong>
+                <span>Rojo profundo desarrollado en exclusiva para el Veneno Roadster</span>
+              </span>
+            </button>
+
+            <button class="swatch-btn" data-color="#68B82E" data-metal="0.35" data-rough="0.2" data-name="Verde Ithaca" type="button">
+              <span class="swatch-orb" style="background: linear-gradient(135deg, #8EE04C, #478B19);"></span>
+              <span class="swatch-info">
+                <strong>Verde Ithaca</strong>
+                <span>Verde perlado de competición de la casa del toro</span>
+              </span>
+            </button>
+
+            <button class="swatch-btn" data-color="#C9A24D" data-metal="0.68" data-rough="0.2" data-name="Oro Elios" type="button">
+              <span class="swatch-orb" style="background: linear-gradient(135deg, #E7C97E, #A67E2B);"></span>
+              <span class="swatch-info">
+                <strong>Oro Elios</strong>
+                <span>Champagne dorado metálico conmemorativo del 50º Aniversario</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 10: AERODINÁMICA DE PROTOTIPO LMP (WIND TUNNEL CANVAS)
+         ================================================================ -->
+    <section id="aerodinamica" class="aero-section">
+      <div class="container">
+        <div class="reveal">
+          <div class="eyebrow">
+            <span>Dinámica de Fluidos · Prototipo LMP</span>
+          </div>
+          <h2 class="editorial-title">
+            A LA VANGUARDIA <span class="serif-italic">en aerodinámica</span>
+          </h2>
+          <p class="section-lead" style="margin-top: 14px;">
+            Cada superficie del Veneno tiene una misión física: desde el splitter frontal en flecha y los anillos de carbono en las llantas que extraen el calor de los frenos, hasta la aleta central de tiburón y el alerón trasero ajustable en tres posiciones.
+          </p>
+        </div>
+
+        <div class="wind-tunnel-card reveal">
+          <div class="wind-stage">
+            <img
+              src="./assets/images/side-profile.jpg"
+              alt="Perfil lateral técnico del Lamborghini Veneno en túnel de viento"
+            />
+            <canvas id="wind-tunnel-canvas" aria-label="Simulación interactiva de líneas de flujo aerodinámico"></canvas>
+          </div>
+
+          <div class="wind-controls-grid">
+            <div class="wind-slider-block">
+              <label for="wind-speed-slider">
+                <span>Velocidad del Flujo de Aire</span>
+                <strong id="wind-speed-val" class="mono">240 km/h</strong>
+              </label>
+              <input id="wind-speed-slider" class="angle-slider" style="width: 100%;" type="range" min="60" max="355" step="5" value="240" />
+            </div>
+
+            <div>
+              <div style="font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 8px;">
+                Incidencia Alerón Trasero
+              </div>
+              <div class="wing-pos-group" role="group" aria-label="Posición del alerón trasero">
+                <button class="wing-btn" data-wing="1" type="button">Pos. 1 · Velocidad</button>
+                <button class="wing-btn active" data-wing="2" type="button">Pos. 2 · Equilibrio</button>
+                <button class="wing-btn" data-wing="3" type="button">Pos. 3 · Circuito</button>
+              </div>
+            </div>
+
+            <div class="downforce-readout">
+              <div>
+                <strong id="aero-downforce-val" class="mono">362 kg</strong>
+                <span>Carga Total</span>
+              </div>
+              <div>
+                <strong id="aero-balance-val" class="mono">38 / 62%</strong>
+                <span>Balance Del/Tras</span>
+              </div>
+              <div>
+                <strong id="aero-drag-val" class="mono">0.37 Cx</strong>
+                <span>Coef. Arrastre</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 11: ESPECIFICACIONES TÉCNICAS COMPLETAS
+         ================================================================ -->
+    <section id="especificaciones" class="specs-section">
+      <div class="container">
+        <div class="reveal" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px;">
+          <div>
+            <div class="eyebrow">
+              <span>Ficha Técnica Oficial · LP 750-4</span>
+            </div>
+            <h2 class="editorial-title">
+              SIEMPRE <span class="serif-italic">audaz</span>
+            </h2>
+          </div>
+          <a id="btn-download-poster" href="./assets/images/hero-pavilion.jpg" download="Lamborghini-Veneno-Wallpaper.jpg" class="btn-outline">
+            Descargar Póster Digital HD
+          </a>
+        </div>
+
+        <div class="specs-tabs-bar reveal" role="tablist" aria-label="Categorías de especificaciones técnicas">
+          <button class="spec-tab-btn active" data-spec="motor" type="button">Motor</button>
+          <button class="spec-tab-btn" data-spec="prestaciones" type="button">Prestaciones</button>
+          <button class="spec-tab-btn" data-spec="chasis" type="button">Chasis y Aero</button>
+          <button class="spec-tab-btn" data-spec="dimensiones" type="button">Dimensiones y Peso</button>
+          <button class="spec-tab-btn" data-spec="transmision" type="button">Transmisión y Ruedas</button>
+        </div>
+
+        <div id="specs-grid" class="specs-grid reveal" aria-live="polite">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="brand-lockup">
+          <span class="tricolore-bar" aria-hidden="true"><span></span><span></span><span></span></span>
+          <div class="brand-text">
+            <span class="brand-name">Lamborghini Veneno</span>
+            <span class="brand-sub">Tributo Editorial Interactivo · Sant'Agata Bolognese</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 14px; flex-wrap: wrap;">
+          <a href="#introduccion" class="btn-outline">Volver al Inicio</a>
+          <a href="#showcase-360" class="btn-gold">Abrir Estudio 360°</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Lamborghini Veneno LP 750-4 · Motor V12 6.5L · 750 CV · Producción limitada 50º Aniversario.</span>
+        <span>Diseño editorial luminoso interactivo en WebGL 3D &amp; Web Audio API.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
